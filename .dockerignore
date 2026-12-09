@@ -13,3 +13,7 @@ postman
 .gitignore
 Dockerfile
 docker-compose*.yml
+Caddyfile
+dashboard
+DEPLOY_EC2.md
+deploy

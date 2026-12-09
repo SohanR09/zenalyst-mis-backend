@@ -1,0 +1,42 @@
+# Caddy: HTTPS on 443 with an automatic, auto-renewing Let's Encrypt certificate,
+# and HTTP on 80 redirected to HTTPS.
+#   https://<API_DOMAIN>/api/...  -> backend container (api:4000)
+#   https://<API_DOMAIN>/         -> dashboard (static files from ./dashboard)
+# API_DOMAIN and ACME_EMAIL come from .env.
+{
+	email {$ACME_EMAIL}
+}
+
+{$API_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	# Backend API. A run against Neon can take ~10-20 s, so allow time.
+	handle /api/* {
+		reverse_proxy api:4000 {
+			transport http {
+				read_timeout 120s
+			}
+		}
+	}
+
+	# Dashboard (React build). Unknown paths fall back to index.html for client-side routes.
+	handle {
+		root * /srv/dashboard
+		try_files {path} /index.html
+		file_server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

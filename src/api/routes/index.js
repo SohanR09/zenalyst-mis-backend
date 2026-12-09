@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import crypto from 'node:crypto';
+import rateLimit from 'express-rate-limit';
 import path from 'node:path';
 import * as Q from '../../db/queries.js';
 import { getPool } from '../../db/pool.js';
@@ -26,11 +28,30 @@ r.get('/health', wrap(async (req, res) => {
 
 // ---- runs ----
 r.get('/runs', wrap(async (req, res) => res.json(await Q.listRuns())));
+// Lets the dashboard know whether to ask for the API key before starting a run.
+r.get('/runs/auth', (req, res) => res.json({ key_required: Boolean(config.runApiKey) }));
 r.get('/runs/latest', wrap(async (req, res) => res.json(await Q.getRun(await Q.resolveRunId()))));
-r.get('/runs/:id', wrap(async (req, res) => res.json(await Q.getRun(Number(req.params.id)))));
+r.get('/runs/:id', wrap(async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) throw new Q.BadRequest('run id must be a positive number');
+  res.json(await Q.getRun(id));
+}));
+
+// POST /runs is the only endpoint that changes data: it needs the API key (when RUN_API_KEY is set)
+// and is limited to a few calls per 10 minutes per IP.
+function requireRunKey(req, res, next) {
+  if (!config.runApiKey) return next();
+  const given = Buffer.from(String(req.get('x-api-key') ?? ''));
+  const want = Buffer.from(config.runApiKey);
+  if (given.length === want.length && crypto.timingSafeEqual(given, want)) return next();
+  return res.status(401).json({ error: 'This action needs the API key (header x-api-key).' });
+}
+const runLimiter = rateLimit({ windowMs: 10 * 60_000, limit: 10, standardHeaders: 'draft-7', legacyHeaders: false,
+  message: { error: 'Too many runs started; try again in a few minutes.' } });
+
 
 let running = false;
-r.post('/runs', wrap(async (req, res) => {
+r.post('/runs', runLimiter, requireRunKey, wrap(async (req, res) => {
   if (running) return res.status(409).json({ error: 'A run is already in progress' });
   const requested = req.body?.input_dir ? path.resolve(ROOT, req.body.input_dir) : config.dataDir;
   if (!requested.startsWith(ROOT)) throw new Q.BadRequest('input_dir must be a folder inside the project');

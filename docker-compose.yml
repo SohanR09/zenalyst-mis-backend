@@ -1,9 +1,11 @@
-# Backend for the Zenalyst Mini MIS.
-#   docker compose up -d --build          start the API on port 4000 (uses the Neon URL in .env)
+# Backend for the Zenalyst Mini MIS, served over HTTPS by Caddy.
+#   docker compose up -d --build          start API + Caddy (ports 80 and 443)
 #   docker compose exec api npm run seed  load data/ and reconcile
-#   docker compose logs -f api            follow logs
-# Local Postgres instead of Neon (for testing):  docker compose --profile local-db up -d --build
-#   and set DATABASE_URL=postgres://postgres:postgres@db:5432/zenalyst in .env
+#   docker compose logs -f caddy          watch the certificate being issued
+#   docker compose exec api wget -qO- http://127.0.0.1:4000/api/health   check the API from inside
+# On EC2 use deploy/deploy.sh, which does all of this and checks HTTPS at the end.
+# Local Postgres instead of Neon (testing): docker compose --profile local-db up -d --build
+#   with DATABASE_URL=postgres://postgres:postgres@db:5432/zenalyst in .env
 services:
   api:
     build: .
@@ -15,11 +17,14 @@ services:
     environment:
       NODE_ENV: production
       PORT: 4000
-    ports:
-      - "${API_PORT:-4000}:4000"
+      TRUST_PROXY: 1              # one proxy (Caddy) in front: rate limits see the real client IP
+    # No "ports:" on purpose: the API publishes nothing on the server, so it can never clash with
+    # another program. Only Caddy (below) binds the host's ports 80 and 443 and forwards /api to it.
+    expose:
+      - "4000"                    # reachable only by Caddy on the internal Docker network
     volumes:
-      - ./data:/app/data:ro        # the data pack (CSV files), read-only
-      - ./output:/app/output       # files written by runs (matches.csv, exceptions.csv, mis_summary.json)
+      - ./data:/app/data:ro       # the data pack (CSV files), read-only
+      - ./output:/app/output      # files written by runs
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/api/health"]
       interval: 30s
@@ -28,9 +33,29 @@ services:
       retries: 3
     logging:
       driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
+      options: { max-size: "10m", max-file: "3" }
+
+  caddy:
+    image: caddy:2.8-alpine
+    container_name: zenalyst-mis-caddy
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "80:80"                   # HTTP: certificate challenge + redirect to HTTPS
+      - "443:443"                 # HTTPS
+      - "443:443/udp"             # HTTP/3
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?Set API_DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./dashboard:/srv/dashboard:ro   # the built React dashboard (contents of dist/)
+      - caddy_data:/data                # certificates: keep this volume to avoid Let's Encrypt rate limits
+      - caddy_config:/config
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
 
   db:
     profiles: ["local-db"]
@@ -50,4 +75,6 @@ services:
       retries: 5
 
 volumes:
+  caddy_data:
+  caddy_config:
   pgdata:

@@ -1,5 +1,7 @@
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
+import rateLimit from 'express-rate-limit';
 import { config } from '../config.js';
 import routes from './routes/index.js';
 import { NotFound, BadRequest } from '../db/queries.js';
@@ -7,8 +9,15 @@ import { closePool } from '../db/pool.js';
 
 export function createApp() {
   const app = express();
-  app.use(cors({ origin: config.corsOrigin }));
-  app.use(express.json({ limit: '1mb' }));
+  app.disable('x-powered-by');
+  app.set('trust proxy', config.trustProxy);
+  // Security headers (HSTS, no MIME sniffing, frame denial, ...). The API serves JSON and CSV only.
+  app.use(helmet({ crossOriginResourcePolicy: { policy: 'same-site' } }));
+  app.use(cors({ origin: config.corsOrigin, methods: ['GET', 'POST'], allowedHeaders: ['Content-Type', 'x-api-key'], maxAge: 600 }));
+  app.use(express.json({ limit: '100kb' }));
+  // Basic abuse protection: per-IP request budget for the whole API.
+  app.use('/api', rateLimit({ windowMs: 60_000, limit: config.rateLimitPerMinute, standardHeaders: 'draft-7', legacyHeaders: false,
+    message: { error: 'Too many requests, slow down.' } }));
   app.use((req, res, next) => {
     const t0 = Date.now();
     res.on('finish', () => { if (process.env.NODE_ENV !== 'test') console.log(`${req.method} ${req.originalUrl} ${res.statusCode} ${Date.now() - t0}ms`); });
@@ -23,9 +32,11 @@ export function createApp() {
   app.use((req, res) => res.status(404).json({ error: `No route ${req.method} ${req.path}` }));
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {
-    const status = err instanceof NotFound ? 404 : err instanceof BadRequest ? 400 : 500;
-    if (status === 500) console.error(err);
-    res.status(status).json({ error: err.message });
+    const status = err.status ?? (err instanceof NotFound ? 404 : err instanceof BadRequest ? 400 : 500);
+    if (status >= 500) console.error(err);
+    // In production, never leak internals (SQL, file paths) in a 500 response.
+    const message = status >= 500 && config.isProduction ? 'Internal server error' : err.message;
+    res.status(status).json({ error: message });
   });
   return app;
 }

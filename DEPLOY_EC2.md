@@ -1,145 +1,95 @@
-# Deploying the backend on AWS EC2 with Docker
-
-The image contains only the Node API. The database stays on **Neon**, and the confidential data pack is **mounted**, never baked into the image.
+# Deploying on AWS EC2 (Ubuntu) with Git, Docker and HTTPS
 
 ```
-Browser / dashboard ──HTTP(S)──► EC2 :4000 (or Nginx :443) ──► container "api" ──TLS──► Neon Postgres
-                                                     │
-                                       ./data (read-only), ./output
+git push (laptop) ──► git pull (EC2) ──► docker compose build ──► containers:
+   caddy  :80  ──► redirect to HTTPS
+   caddy  :443 ──► /api/*  ──► api (internal :4000, no host port) ──TLS──► Neon
+                   /       ──► ./dashboard (React build)
 ```
 
-## 1. Prepare the instance (once)
+**Ports:** only **80** and **443** are used on the server, and only by Caddy. The API container publishes no port, so it can't clash with anything and needs no extra security-group rule. The security group you have (22, 80, 443) is enough.
 
-Any instance with 1 GB RAM or more works (t3.micro is enough; the engine needs well under 200 MB).
+**SSL:** Caddy requests the Let's Encrypt certificate on first start, installs it, and renews it automatically. You never run certbot. Without a domain of your own, `deploy.sh` uses `<elastic-ip-with-dashes>.sslip.io`, a free name that always resolves to that IP.
 
-**Amazon Linux 2023**
+---
+
+## 1. Elastic IP (AWS console, once)
+EC2 → **Elastic IPs** → *Allocate* → *Actions → Associate* → your instance. Use this IP for SSH from now on.
+
+## 2. Prepare Ubuntu (once)
 ```bash
-sudo dnf update -y
-sudo dnf install -y docker git
-sudo systemctl enable --now docker
-sudo usermod -aG docker ec2-user
-# Compose plugin
-sudo mkdir -p /usr/local/lib/docker/cli-plugins
-sudo curl -SL https://github.com/docker/compose/releases/latest/download/docker-compose-linux-$(uname -m) -o /usr/local/lib/docker/cli-plugins/docker-compose
-sudo chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
-exit   # log out and back in so the docker group applies
+ssh -i key.pem ubuntu@<ELASTIC-IP>
+git clone https://github.com/<you>/zenalyst-mis-backend.git
+git clone https://github.com/<you>/zenalyst-mis-frontend.git      # optional: the dashboard
+cd zenalyst-mis-backend
+bash deploy/setup-ubuntu.sh        # Docker + Compose, swap on small instances, frees ports 80/443
+exit                               # log out and back in so 'docker' works without sudo
 ```
+For a private repo, use a GitHub personal access token as the password, or add an SSH deploy key.
 
-**Ubuntu 22.04 / 24.04**
+## 3. Copy the data pack (once; it is git-ignored)
+From your laptop:
 ```bash
-curl -fsSL https://get.docker.com | sudo sh
-sudo usermod -aG docker ubuntu
-exit   # log out and back in
+scp -i key.pem data/*.csv data/opening_balances.json ubuntu@<ELASTIC-IP>:~/zenalyst-mis-backend/data/
 ```
 
-Check: `docker compose version`.
-
-**Security group:** allow inbound TCP **4000** (or 80/443 if you use Nginx, section 6) from your IP or from anywhere, plus **22** for SSH.
-
-## 2. Copy the project and the data
-
+## 4. Deploy
 ```bash
-# from your laptop (or git clone your repo on the server)
-scp -i key.pem zenalyst-mis-backend.zip ec2-user@<EC2-IP>:~
-ssh -i key.pem ec2-user@<EC2-IP>
-unzip zenalyst-mis-backend.zip && cd zenalyst-mis-backend
+ssh -i key.pem ubuntu@<ELASTIC-IP>
+cd ~/zenalyst-mis-backend
+bash deploy/deploy.sh --dashboard ../zenalyst-mis-frontend     # or just bash deploy/deploy.sh for the API only
+```
+The first run asks for your **Neon DATABASE_URL** and an **email** for certificate notices. It also:
+- creates `.env` with a random `RUN_API_KEY` and `AUTO_SEED=true`,
+- reads the Elastic IP and sets `API_DOMAIN=<ip-with-dashes>.sslip.io` and `CORS_ORIGIN`,
+- checks that ports 80/443 are free and that the domain points at this server,
+- builds the image, starts the API and Caddy, seeds the database on first start,
+- waits for the API to be healthy and for HTTPS to answer, then prints the URLs.
+
+```
+HTTPS is live:
+  API        https://13-201-45-7.sslip.io/api/health
+  Dashboard  https://13-201-45-7.sslip.io/
 ```
 
-If you cloned from git, the CSVs are not in the repo (git-ignored). Copy them in:
+## 5. Every update after that
+Laptop: `git push`. Server:
 ```bash
-scp -i key.pem data/*.csv data/opening_balances.json ec2-user@<EC2-IP>:~/zenalyst-mis-backend/data/
+cd ~/zenalyst-mis-backend && bash deploy/deploy.sh --dashboard ../zenalyst-mis-frontend
 ```
 
-The container runs as user id 1000, so it must be able to write `output/`:
+## 6. Elastic IP changed (or attached later)
 ```bash
-mkdir -p output && sudo chown -R 1000:1000 output
+bash deploy/deploy.sh --refresh-domain
 ```
+This reads the new public IP, updates `API_DOMAIN`/`CORS_ORIGIN` in `.env`, and Caddy gets a certificate for the new name. With your own domain, update its DNS A record to the new IP instead; the script reminds you.
 
-## 3. Configure
+## Using your own domain instead of sslip.io
+Add a DNS A record `mis.yourdomain.com → <ELASTIC-IP>`, set `API_DOMAIN=mis.yourdomain.com` in `.env`, and run `bash deploy/deploy.sh`.
 
-```bash
-cp .env.example .env
-nano .env
-```
-| Variable | Set to |
-| --- | --- |
-| `DATABASE_URL` | Your Neon connection string (keep `?sslmode=require`) |
-| `CORS_ORIGIN` | The dashboard's address, e.g. `http://<EC2-IP>:5173` or `https://mis.example.com` (`*` while testing) |
-| `AUTO_SEED` | `true` to load `data/` automatically when the database has no run yet |
-| `API_PORT` | Host port, default 4000 |
+---
 
-## 4. Start
-
-```bash
-docker compose up -d --build
-docker compose ps            # STATUS should become "healthy" within ~30 s
-docker compose logs -f api   # Ctrl+C to stop following
-```
-
-At start-up the container applies the schema (safe every time). With `AUTO_SEED=true` and an empty database it also seeds. Otherwise, seed once by hand:
-```bash
-docker compose exec api npm run seed
-```
-
-## 5. Check it works
-
-```bash
-curl http://localhost:4000/api/health
-curl http://localhost:4000/api/mis/2026-07
-```
-From your laptop: `http://<EC2-IP>:4000/api/health`. In Postman, set the collection variable `baseUrl` to `http://<EC2-IP>:4000/api` and run the collection.
-
-## 6. Optional: HTTPS with Nginx (needed if the dashboard is served over HTTPS)
-
-A dashboard on `https://` (Vercel, Netlify…) cannot call an `http://` API: the browser blocks it as mixed content. Put Nginx with a free certificate in front. This needs a domain pointing at the instance.
-```bash
-sudo dnf install -y nginx certbot python3-certbot-nginx      # Ubuntu: sudo apt install -y nginx certbot python3-certbot-nginx
-sudo tee /etc/nginx/conf.d/mis-api.conf >/dev/null <<'NGINX'
-server {
-  listen 80;
-  server_name api.example.com;
-  location / {
-    proxy_pass http://127.0.0.1:4000;
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_read_timeout 120s;   # POST /api/runs can take ~10-20 s against Neon
-  }
-}
-NGINX
-sudo systemctl enable --now nginx
-sudo certbot --nginx -d api.example.com
-```
-Then set `API_PORT=127.0.0.1:4000` in `.env` so port 4000 is reachable only through Nginx, and run `docker compose up -d`.
-
-## 7. Point the dashboard at it
-
-In `zenalyst-mis-frontend`, build with the API address:
-```bash
-VITE_API_URL=http://<EC2-IP>:4000/api npm run build      # or https://api.example.com/api
-```
-Then set `CORS_ORIGIN` in the backend `.env` to where the dashboard is served, and run `docker compose up -d`.
-
-## Everyday commands
-
+## Everyday commands (in `~/zenalyst-mis-backend`)
 | Task | Command |
 | --- | --- |
-| Logs | `docker compose logs -f api` |
-| Restart | `docker compose restart api` |
-| Re-import + reconcile | `docker compose exec api npm run seed` (or **Run now** in the dashboard) |
-| The scored command | `docker compose exec api node bin/run.js --input data --output output` (files appear in `./output`) |
-| New data | Replace the CSVs in `./data`, then re-import |
-| Deploy a code change | `git pull` (or copy the files), then `docker compose up -d --build` |
-| Reset the database | `docker compose exec api npm run db:reset`, then seed |
-| Stop | `docker compose down` |
-| Test without Neon | `DATABASE_URL=postgres://postgres:postgres@db:5432/zenalyst` in `.env`, then `docker compose --profile local-db up -d --build` |
+| Status | `docker compose ps` |
+| Logs | `docker compose logs -f api` · `docker compose logs -f caddy` |
+| API from inside the server | `docker compose exec api wget -qO- http://127.0.0.1:4000/api/health` |
+| Re-import + reconcile | `docker compose exec api npm run seed` |
+| The scored command | `docker compose exec api node bin/run.js --input data --output output` |
+| Show the API key | `grep RUN_API_KEY .env` |
+| Restart | `docker compose restart` |
+| Stop | `docker compose down` (never add `-v`: that deletes the certificates) |
 
 ## Troubleshooting
-
-| Symptom | Cause and fix |
+| Symptom | Fix |
 | --- | --- |
-| `unhealthy`, and the logs say `Migration failed` | The database can't be reached. Check `DATABASE_URL`, and that the instance has outbound internet (Neon is on port 5432). |
-| `self-signed certificate` / SSL errors | Keep `sslmode=require` in the Neon URL. Only for a self-hosted Postgres with its own certificate, set `PGSSL_REJECT_UNAUTHORIZED=false`. |
-| `EACCES` writing `output/` | `sudo chown -R 1000:1000 output` |
-| Browser shows a CORS error | Set `CORS_ORIGIN` to the dashboard's exact origin (scheme + host + port) and restart. |
-| Dashboard on HTTPS can't reach the API | Mixed content: use section 6. |
-| Build killed on a 512 MB instance | Add swap: `sudo fallocate -l 1G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile` |
+| "Another program holds port 80 or 443" | `sudo systemctl disable --now nginx apache2`, then deploy again |
+| "HTTPS is not answering yet" | `docker compose logs caddy`. Check that port 80 is open in the security group and that the domain resolves to the Elastic IP (`dig +short <domain>`). |
+| "resolves to X but this server is Y" | sslip.io: `bash deploy/deploy.sh --refresh-domain`. Own domain: fix the A record. |
+| `api` is unhealthy | `docker compose logs api`; usually a wrong `DATABASE_URL`. |
+| Dashboard data calls fail | `CORS_ORIGIN` must be `https://<API_DOMAIN>`; deploy fixes it automatically. |
+| 401 on **Run now** / Postman POST | Use the key from `grep RUN_API_KEY .env`. |
+| `too many certificates` | Let's Encrypt limit: wait, and don't delete the `caddy_data` volume. |
+| `Permission denied` running a script | Run it with `bash` as shown (Windows commits drop the executable bit). |
+| `/bin/sh^M` or `bad interpreter` | The scripts got Windows line endings. `.gitattributes` prevents it; fix once with `sed -i 's/\r$//' deploy/*.sh docker-entrypoint.sh`. |

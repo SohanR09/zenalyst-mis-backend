@@ -29,14 +29,15 @@ Then import `postman/Zenalyst_Mini_MIS.postman_collection.json` into Postman and
 | `npm test` | Unit tests plus a regression test against the July answer key. |
 | `npm run evaluate -- --output output/by_month/2026-07 --key data/answer_key_july --verbose` | Scores an output folder the way the brief does (F1 on links and exceptions, MIS within ₹1). |
 
-## Docker (for a server such as AWS EC2)
+## Deploy on EC2 (Ubuntu): Git + Docker + HTTPS
 
 ```bash
-cp .env.example .env            # Neon URL, CORS_ORIGIN, AUTO_SEED=true
-docker compose up -d --build    # API on :4000; schema applied on start
-docker compose exec api npm run seed
+git clone <this repo> && cd zenalyst-mis-backend
+bash deploy/setup-ubuntu.sh                              # once: Docker, swap, frees ports 80/443
+bash deploy/deploy.sh --dashboard ../zenalyst-mis-frontend  # every deploy: pull, build, run, HTTPS
+bash deploy/deploy.sh --refresh-domain                      # after the Elastic IP changes
 ```
-`data/` is mounted read-only, and `output/` is mounted for the files runs write. Full guide: `DEPLOY_EC2.md` (install, security group, HTTPS with Nginx, troubleshooting).
+Only ports 80/443 are used, by Caddy, which installs and renews the Let's Encrypt certificate itself. The API container publishes no port. Full guide: `DEPLOY_EC2.md`.
 
 ## 2. The one command
 
@@ -82,7 +83,7 @@ Base URL `http://localhost:4000/api`. Every read uses the latest successful run 
 | `GET /vouchers?month=&type=&search=`, `GET /bank-lines?month=&status=unreconciled&category=` | Books and bank, with link and exception flags |
 | `GET /parties?type=vendor` | Party master with Tally aliases and learned TDS rate |
 | `GET /data-quality` | Latest import counts, parsing issues, ledgers with no SAP party, links per pass |
-| `GET /runs`, `GET /runs/latest`, `POST /runs` | Run history; `POST` re-imports `data/` (or `{"input_dir": "..."}`) and reconciles |
+| `GET /runs`, `GET /runs/latest`, `POST /runs` | Run history; `POST` re-imports `data/` (or `{"input_dir": "..."}`) and reconciles. Needs header `x-api-key` when `RUN_API_KEY` is set; limited to 10 per 10 minutes per IP |
 | `GET /export/matches.csv?month=`, `/export/exceptions.csv?month=`, `/export/mis_summary.json` | The scored files, generated from the database |
 
 The dashboard and the files cannot drift apart: the files and the database are both written from the same engine result, and the exports regenerate the files from the database. Scoring the API exports for July also gives 100%.

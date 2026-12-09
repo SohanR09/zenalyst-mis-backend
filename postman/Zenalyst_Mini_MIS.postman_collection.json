@@ -12,6 +12,11 @@
     {
       "key": "month",
       "value": "2026-07"
+    },
+    {
+      "key": "runApiKey",
+      "value": "",
+      "description": "RUN_API_KEY from the server's .env (needed for POST /runs when set)"
     }
   ],
   "item": [
@@ -54,6 +59,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "x-api-key",
+                "value": "{{runApiKey}}"
               }
             ],
             "url": {

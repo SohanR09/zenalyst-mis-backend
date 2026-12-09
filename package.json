@@ -4,8 +4,12 @@
   "description": "Mini MIS: ingest SAP, Tally and bank data into PostgreSQL, reconcile them, and serve MIS figures over a REST API",
   "type": "module",
   "main": "src/api/server.js",
-  "bin": { "run": "bin/run.js" },
-  "engines": { "node": ">=18.17" },
+  "bin": {
+    "run": "bin/run.js"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
   "scripts": {
     "db:migrate": "node scripts/migrate.js",
     "db:reset": "node scripts/migrate.js --reset",
@@ -21,6 +25,8 @@
     "csv-parse": "^5.5.6",
     "dotenv": "^16.4.5",
     "express": "^4.21.1",
+    "express-rate-limit": "^7.4.1",
+    "helmet": "^8.0.0",
     "pg": "^8.13.1"
   }
 }
