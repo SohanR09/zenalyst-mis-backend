@@ -1,0 +1,26 @@
+{
+  "name": "zenalyst-mis-backend",
+  "version": "1.0.0",
+  "description": "Mini MIS: ingest SAP, Tally and bank data into PostgreSQL, reconcile them, and serve MIS figures over a REST API",
+  "type": "module",
+  "main": "src/api/server.js",
+  "bin": { "run": "bin/run.js" },
+  "engines": { "node": ">=18.17" },
+  "scripts": {
+    "db:migrate": "node scripts/migrate.js",
+    "db:reset": "node scripts/migrate.js --reset",
+    "seed": "node scripts/seed.js",
+    "run": "node bin/run.js",
+    "start": "node src/api/server.js",
+    "dev": "node --watch src/api/server.js",
+    "evaluate": "node scripts/evaluate.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "csv-parse": "^5.5.6",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.1",
+    "pg": "^8.13.1"
+  }
+}

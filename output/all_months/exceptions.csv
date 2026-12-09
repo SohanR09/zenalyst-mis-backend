@@ -1,0 +1,19 @@
+source,record_id,exception_type,note
+tally,PMT-1841,duplicate,Same payment entered twice (see PMT-1831)
+tally,RCT-0424,amount_mismatch,Bank credit is Rs 23.60 less than the voucher: customer's bank deducted charges
+tally,PMT-1888,amount_mismatch,"Voucher says 105686.66, bank paid 105668.66"
+bank,T26071700170,unmatched,Bank charge not booked in Tally
+tally,RCT-0433,amount_mismatch,Bank credit is Rs 17.70 less than the voucher: customer's bank deducted charges
+tally,PMT-2043,duplicate,Same payment entered twice (see PMT-2030)
+bank,T26081200447,unmatched,Bank charge not booked in Tally
+tally,RCT-0484,amount_mismatch,Bank credit T26081700479 (515639.06) is Rs 11.80 less than vouchers RCT-0484 + RCT-0485: customer's bank deducted charges
+tally,RCT-0497,needs_review,Entered as a receipt (Debit) but bank line T26082100562 shows money paid; correct the voucher type
+sap,5100079539,duplicate,"Same bill posted twice in SAP (see 5100079124, ref HEH/752/26-27); both copies have been paid"
+tally,RCT-0530,amount_mismatch,Bank credit is Rs 29.50 less than the voucher: customer's bank deducted charges
+tally,RCT-0542,amount_mismatch,Bank credit T26091400789 (1131222.56) is Rs 29.50 less than vouchers RCT-0542 + RCT-0543: customer's bank deducted charges
+tally,PMT-2325,duplicate,Same payment entered twice (see PMT-2322)
+tally,PMT-2361,duplicate,Same payment entered twice (see PMT-2354)
+tally,PMT-2383,unmatched,Payment of 135946.12 not found on the bank statement
+tally,PMT-2399,unmatched,Payment of 60165.22 not found on the bank statement
+tally,PMT-2401,unmatched,Payment of 145838.90 not found on the bank statement
+tally,RCT-0578,unmatched,Receipt of 604860.76 not found on the bank statement

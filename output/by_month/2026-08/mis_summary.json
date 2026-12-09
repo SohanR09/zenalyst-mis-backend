@@ -1,0 +1,34 @@
+{
+  "2026-08": {
+    "revenue": 57558782,
+    "expenses": 38958815.11,
+    "net_cash_flow": 13269649.77,
+    "closing_bank_balance": 30115572.16,
+    "receivables_outstanding": 106282003.18,
+    "payables_outstanding": 46777462.68,
+    "top_5_vendors": [
+      {
+        "vendor": "Sri Balaji Cements Pvt Ltd",
+        "net_amount": 4931432.29
+      },
+      {
+        "vendor": "Manjunath Shuttering Works",
+        "net_amount": 4316284.93
+      },
+      {
+        "vendor": "Ravi Kumar Labour Contractor",
+        "net_amount": 4117589.88
+      },
+      {
+        "vendor": "Vijayanagar Steel Traders",
+        "net_amount": 2609265.23
+      },
+      {
+        "vendor": "Hampi Earthmovers & Equipment Hire",
+        "net_amount": 1752127.59
+      }
+    ],
+    "unreconciled_count": 1,
+    "unreconciled_amount": 118
+  }
+}

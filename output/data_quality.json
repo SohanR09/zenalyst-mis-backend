@@ -1,0 +1,392 @@
+{
+  "issues": [
+    {
+      "source": "tally",
+      "id": "PMT-1811",
+      "issue": "date in non-standard format \"2026-07-03\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-1877",
+      "issue": "date in non-standard format \"2026-07-14\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-1885",
+      "issue": "date in non-standard format \"2026-07-17\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-1886",
+      "issue": "date in non-standard format \"2026-07-17\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-1908",
+      "issue": "date in non-standard format \"2026-07-21\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-1921",
+      "issue": "date in non-standard format \"2026-07-21\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-1943",
+      "issue": "date in non-standard format \"2026-07-25\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-1954",
+      "issue": "date in non-standard format \"2026-07-28\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "RCT-0450",
+      "issue": "date in non-standard format \"2026-07-28\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-1978",
+      "issue": "date in non-standard format \"2026-07-31\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "RCT-0458",
+      "issue": "date in non-standard format \"2026-07-31\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2001",
+      "issue": "date in non-standard format \"2026-08-03\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2011",
+      "issue": "date in non-standard format \"2026-08-04\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2015",
+      "issue": "date in non-standard format \"2026-08-04\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2021",
+      "issue": "date in non-standard format \"2026-08-04\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2043",
+      "issue": "date in non-standard format \"2026-08-08\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2057",
+      "issue": "date in non-standard format \"2026-08-11\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2065",
+      "issue": "date in non-standard format \"2026-08-11\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2070",
+      "issue": "date in non-standard format \"2026-08-13\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "RCT-0480",
+      "issue": "date in non-standard format \"2026-08-13\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2083",
+      "issue": "date in non-standard format \"2026-08-14\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2084",
+      "issue": "date in non-standard format \"2026-08-14\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2103",
+      "issue": "date in non-standard format \"2026-08-18\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2120",
+      "issue": "date in non-standard format \"2026-08-18\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "RCT-0489",
+      "issue": "date in non-standard format \"2026-08-19\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "RCT-0498",
+      "issue": "date in non-standard format \"2026-08-21\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2140",
+      "issue": "date in non-standard format \"2026-08-24\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2146",
+      "issue": "date in non-standard format \"2026-08-25\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2149",
+      "issue": "date in non-standard format \"2026-08-25\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "RCT-0506",
+      "issue": "date in non-standard format \"2026-08-26\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2165",
+      "issue": "date in non-standard format \"2026-08-27\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2172",
+      "issue": "date in non-standard format \"2026-08-28\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2175",
+      "issue": "date in non-standard format \"2026-08-28\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2185",
+      "issue": "date in non-standard format \"2026-08-28\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2191",
+      "issue": "date in non-standard format \"2026-08-31\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2223",
+      "issue": "date in non-standard format \"2026-09-04\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2239",
+      "issue": "date in non-standard format \"2026-09-07\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2240",
+      "issue": "date in non-standard format \"2026-09-08\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2242",
+      "issue": "date in non-standard format \"2026-09-08\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2244",
+      "issue": "date in non-standard format \"2026-09-08\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2254",
+      "issue": "date in non-standard format \"2026-09-10\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2267",
+      "issue": "date in non-standard format \"2026-09-11\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2272",
+      "issue": "date in non-standard format \"2026-09-11\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2294",
+      "issue": "date in non-standard format \"2026-09-15\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2302",
+      "issue": "date in non-standard format \"2026-09-15\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "RCT-0545",
+      "issue": "date in non-standard format \"2026-09-15\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "RCT-0555",
+      "issue": "date in non-standard format \"2026-09-19\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2341",
+      "issue": "date in non-standard format \"2026-09-22\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "RCT-0565",
+      "issue": "date in non-standard format \"2026-09-25\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2389",
+      "issue": "date in non-standard format \"2026-09-29\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2390",
+      "issue": "date in non-standard format \"2026-09-29\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "PMT-2393",
+      "issue": "date in non-standard format \"2026-09-29\"",
+      "severity": "info"
+    },
+    {
+      "source": "tally",
+      "id": "RCT-0573",
+      "issue": "date in non-standard format \"2026-09-29\"",
+      "severity": "info"
+    }
+  ],
+  "passes": [
+    {
+      "pass": "TB0 journals",
+      "links": 232
+    },
+    {
+      "pass": "TB1 exact amount",
+      "links": 723
+    },
+    {
+      "pass": "TB1 exact amount",
+      "links": 0
+    },
+    {
+      "pass": "TB2 split payments",
+      "links": 43
+    },
+    {
+      "pass": "TB3 amount differs",
+      "links": 4
+    },
+    {
+      "pass": "TB4 wrong side",
+      "links": 1
+    },
+    {
+      "pass": "TB5 unique amount, no party name",
+      "links": 0
+    },
+    {
+      "pass": "ST1 reference",
+      "links": 511
+    },
+    {
+      "pass": "ST2/ST3 party + amount",
+      "links": 309
+    },
+    {
+      "pass": "ST4 part payments",
+      "links": 6
+    },
+    {
+      "pass": "ST1 reference",
+      "links": 0
+    },
+    {
+      "pass": "ST5 part pairs",
+      "links": 2
+    },
+    {
+      "pass": "ST2/ST3 party + amount",
+      "links": 0
+    },
+    {
+      "pass": "ST4 part payments",
+      "links": 0
+    },
+    {
+      "pass": "ST1 reference",
+      "links": 0
+    },
+    {
+      "pass": "ST5 part pairs",
+      "links": 0
+    },
+    {
+      "pass": "ST5 part pairs (final)",
+      "links": 1
+    }
+  ]
+}

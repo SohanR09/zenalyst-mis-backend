@@ -1,0 +1,8 @@
+#!/usr/bin/env sh
+# One-command entry point:  ./run --input <folder with the three CSVs> --output <folder>
+# Installs dependencies on first use, then runs ingest -> reconcile -> MIS -> output files.
+DIR="$(cd "$(dirname "$0")" && pwd)"
+if [ ! -d "$DIR/node_modules" ]; then
+  (cd "$DIR" && npm install --omit=dev --no-audit --no-fund --silent) || exit 1
+fi
+exec node "$DIR/bin/run.js" "$@"

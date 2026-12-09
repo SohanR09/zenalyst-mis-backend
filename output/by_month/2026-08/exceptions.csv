@@ -1,0 +1,5 @@
+source,record_id,exception_type,note
+tally,PMT-2043,duplicate,Same payment entered twice (see PMT-2030)
+bank,T26081200447,unmatched,Bank charge not booked in Tally
+tally,RCT-0484,amount_mismatch,Bank credit T26081700479 (515639.06) is Rs 11.80 less than vouchers RCT-0484 + RCT-0485: customer's bank deducted charges
+tally,RCT-0497,needs_review,Entered as a receipt (Debit) but bank line T26082100562 shows money paid; correct the voucher type

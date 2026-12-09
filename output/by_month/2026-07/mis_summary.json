@@ -1,0 +1,34 @@
+{
+  "2026-07": {
+    "revenue": 49632299,
+    "expenses": 40326028.86,
+    "net_cash_flow": -19604077.61,
+    "closing_bank_balance": 16845922.39,
+    "receivables_outstanding": 100053528.96,
+    "payables_outstanding": 45643027.69,
+    "top_5_vendors": [
+      {
+        "vendor": "Ravi Kumar Labour Contractor",
+        "net_amount": 3833817.74
+      },
+      {
+        "vendor": "Patil Bar Bending Works",
+        "net_amount": 2980527.82
+      },
+      {
+        "vendor": "Sri Balaji Cements Pvt Ltd",
+        "net_amount": 2881388.38
+      },
+      {
+        "vendor": "Ganesh Plumbing Supplies",
+        "net_amount": 2236184.12
+      },
+      {
+        "vendor": "Hampi Earthmovers & Equipment Hire",
+        "net_amount": 2063325.67
+      }
+    ],
+    "unreconciled_count": 1,
+    "unreconciled_amount": 590
+  }
+}

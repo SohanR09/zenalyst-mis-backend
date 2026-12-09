@@ -1,0 +1,34 @@
+{
+  "2026-09": {
+    "revenue": 50834332,
+    "expenses": 37554633.21,
+    "net_cash_flow": -193064.76,
+    "closing_bank_balance": 29922507.4,
+    "receivables_outstanding": 113854278.02,
+    "payables_outstanding": 44822708.19,
+    "top_5_vendors": [
+      {
+        "vendor": "Vijayanagar Steel Traders",
+        "net_amount": 3598584.97
+      },
+      {
+        "vendor": "Patil Bar Bending Works",
+        "net_amount": 2877464.1
+      },
+      {
+        "vendor": "Ravi Kumar Labour Contractor",
+        "net_amount": 2544633.27
+      },
+      {
+        "vendor": "Surya Electricals & Cables",
+        "net_amount": 2451735.92
+      },
+      {
+        "vendor": "Annapurna Hardware Stores",
+        "net_amount": 2414649.34
+      }
+    ],
+    "unreconciled_count": 0,
+    "unreconciled_amount": 0
+  }
+}

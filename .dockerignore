@@ -1,0 +1,15 @@
+# Keep the image small and free of secrets and confidential data.
+node_modules
+npm-debug.log*
+.env
+.env.*
+!.env.example
+data
+output
+test
+postman
+*.md
+.git
+.gitignore
+Dockerfile
+docker-compose*.yml

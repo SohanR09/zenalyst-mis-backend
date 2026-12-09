@@ -1,0 +1,6 @@
+node_modules/
+.env
+# The data pack is confidential: keep it out of public repos.
+data/*.csv
+data/*.json
+data/answer_key_july/

@@ -1,0 +1,53 @@
+# Backend for the Zenalyst Mini MIS.
+#   docker compose up -d --build          start the API on port 4000 (uses the Neon URL in .env)
+#   docker compose exec api npm run seed  load data/ and reconcile
+#   docker compose logs -f api            follow logs
+# Local Postgres instead of Neon (for testing):  docker compose --profile local-db up -d --build
+#   and set DATABASE_URL=postgres://postgres:postgres@db:5432/zenalyst in .env
+services:
+  api:
+    build: .
+    image: zenalyst-mis-backend:latest
+    container_name: zenalyst-mis-api
+    restart: unless-stopped
+    init: true
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+    ports:
+      - "${API_PORT:-4000}:4000"
+    volumes:
+      - ./data:/app/data:ro        # the data pack (CSV files), read-only
+      - ./output:/app/output       # files written by runs (matches.csv, exceptions.csv, mis_summary.json)
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/api/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  db:
+    profiles: ["local-db"]
+    image: postgres:16-alpine
+    container_name: zenalyst-mis-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: zenalyst
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d zenalyst"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  pgdata:

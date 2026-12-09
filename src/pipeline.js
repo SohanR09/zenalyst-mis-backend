@@ -1,0 +1,118 @@
+// End-to-end pipeline: CSV folder -> (database) -> reconciliation -> output files.
+import path from 'node:path';
+import fs from 'node:fs';
+import { loadInputFolder } from './ingest/loadCsv.js';
+import { reconcile } from './recon/engine.js';
+import { computeMis } from './mis/compute.js';
+import { buildMatchRows, buildExceptionRows, matchesForMonth, exceptionsForMonth, monthsInData } from './output/results.js';
+import { writeOutputFolder, toCsv } from './output/writers.js';
+
+/** Run the matching engine on loaded records and shape every result the outputs, DB and API need. */
+export function runEngine(data) {
+  const ctx = reconcile(data);
+  const months = monthsInData(ctx);
+  const mis = computeMis(ctx, months);
+  const matchRows = buildMatchRows(ctx);
+  const exceptionRows = buildExceptionRows(ctx);
+  return { ctx, months, mis, matchRows, exceptionRows };
+}
+
+/**
+ * Write outputs.
+ *  <output>/matches.csv, exceptions.csv  -> the scored month (latest month in the data, or --month)
+ *  <output>/mis_summary.json             -> every month, keyed "YYYY-MM"
+ *  <output>/by_month/<YYYY-MM>/...       -> the same three files for each month on its own
+ *  <output>/all_months/...               -> every link and exception across the whole period
+ */
+export function writeOutputs(outputDir, result, { month } = {}) {
+  const { months, mis, matchRows, exceptionRows } = result;
+  const target = month ?? months[months.length - 1];
+  if (!months.includes(target)) throw new Error(`Month ${target} is not in the data (have ${months.join(', ')})`);
+  writeOutputFolder(outputDir, {
+    matches: matchesForMonth(matchRows, target),
+    exceptions: exceptionsForMonth(exceptionRows, target),
+    mis,
+  });
+  for (const m of months) {
+    writeOutputFolder(path.join(outputDir, 'by_month', m), {
+      matches: matchesForMonth(matchRows, m),
+      exceptions: exceptionsForMonth(exceptionRows, m),
+      mis: { [m]: mis[m] },
+    });
+  }
+  writeOutputFolder(path.join(outputDir, 'all_months'), { matches: matchRows, exceptions: exceptionRows, mis });
+  fs.writeFileSync(path.join(outputDir, 'all_months', 'links_with_rules.csv'),
+    toCsv(matchRows, ['match_id', 'left_source', 'left_id', 'right_source', 'right_id', 'match_type', 'confidence', 'rule', 'reason', 'amount']));
+  return target;
+}
+
+export function loadAndRun(inputDir) {
+  const data = loadInputFolder(inputDir);
+  return { data, result: runEngine(data) };
+}
+
+/**
+ * The full flow used by both `run` and `npm run seed`:
+ *   CSV folder -> raw + clean tables in Postgres -> engine reads the clean tables -> results saved
+ *   -> output files written from the same results the API serves.
+ * When no database is configured (or it cannot be reached and allowNoDb is set), the engine
+ * runs on the parsed CSVs directly and still writes the output files.
+ */
+export async function runPipeline({ inputDir, outputDir = null, month = null, mode = 'replace', useDb = true, allowNoDb = true, reset = false, log = console.log }) {
+  const started = Date.now();
+  const data = loadInputFolder(inputDir);
+  log(`Read ${data.invoices.length} SAP invoices, ${data.vouchers.length} Tally vouchers, ${data.bankLines.length} bank lines from ${inputDir}`);
+  const realIssues = data.issues.filter((i) => i.severity !== 'info');
+  if (realIssues.length) log(`  ${realIssues.length} data issues noted (see data_quality.json)`);
+
+  let result;
+  let db = null;
+  if (useDb) {
+    try {
+      db = await persistAndReconcile(data, { inputDir, mode, reset, log });
+      result = db.result;
+    } catch (err) {
+      if (!allowNoDb) throw err;
+      log(`! Database step skipped: ${err.message}`);
+      log('  Continuing in memory so the output files are still produced.');
+    }
+  }
+  if (!result) result = runEngine(data);
+
+  let scoredMonth = null;
+  if (outputDir) {
+    scoredMonth = writeOutputs(outputDir, result, { month });
+    fs.writeFileSync(path.join(outputDir, 'data_quality.json'), `${JSON.stringify({ issues: data.issues, passes: result.ctx.log }, null, 2)}\n`);
+  }
+  return { result, data, runId: db?.runId ?? null, ingestReport: db?.report ?? null, scoredMonth, ms: Date.now() - started };
+}
+
+async function persistAndReconcile(data, { inputDir, mode, reset, log }) {
+  const startedAt = new Date();
+  const { getPool, withTransaction } = await import('./db/pool.js');
+  const { migrate } = await import('./db/migrate.js');
+  const { ingest, loadActiveRecords } = await import('./db/ingestRepo.js');
+  const { startRun, saveRun, failRun } = await import('./db/resultsRepo.js');
+  const { config } = await import('./config.js');
+
+  await migrate(getPool(), { reset });
+  const report = await withTransaction((client) => ingest(client, data, { mode }));
+  for (const s of ['sap', 'tally', 'bank']) {
+    const r = report[s];
+    log(`  ${s.padEnd(5)} raw: ${r.inserted} new, ${r.updated} changed, ${r.unchanged} unchanged${r.deactivated ? `, ${r.deactivated} no longer in file (deactivated)` : ''}`);
+  }
+  const records = await loadActiveRecords(getPool());
+  const result = runEngine(records);
+  const runId = await withTransaction(async (client) => {
+    const run = await startRun(client, inputDir, startedAt);
+    try {
+      await saveRun(client, run.id, result, { issues: data.issues, keepRuns: config.keepRuns });
+    } catch (err) {
+      await failRun(client, run.id, err);
+      throw err;
+    }
+    return run.id;
+  });
+  log(`  Saved reconciliation run #${runId}: ${result.matchRows.length} links, ${result.exceptionRows.length} exceptions, months ${result.months.join(', ')}`);
+  return { result, runId, report };
+}

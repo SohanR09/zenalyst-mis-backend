@@ -1,0 +1,99 @@
+import { Router } from 'express';
+import path from 'node:path';
+import * as Q from '../../db/queries.js';
+import { getPool } from '../../db/pool.js';
+import { config, ROOT } from '../../config.js';
+import { runPipelineInWorker } from '../../workers/runInWorker.js';
+import { toCsv, MATCH_COLUMNS, EXCEPTION_COLUMNS } from '../../output/writers.js';
+
+const r = Router();
+const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
+function monthParam(req) {
+  const m = req.query.month;
+  if (m == null || m === '') return null;
+  if (!Q.isMonth(m)) throw new Q.BadRequest('month must look like 2026-07');
+  return m;
+}
+const runOf = (req) => Q.resolveRunId(req.query.run_id != null ? Number(req.query.run_id) : null);
+
+r.get('/health', wrap(async (req, res) => {
+  const t0 = Date.now();
+  await getPool().query('SELECT 1');
+  const { rows } = await getPool().query('SELECT id, finished_at, months FROM latest_run');
+  res.json({ status: 'ok', db: 'connected', db_latency_ms: Date.now() - t0, latest_run: rows[0] ?? null });
+}));
+
+// ---- runs ----
+r.get('/runs', wrap(async (req, res) => res.json(await Q.listRuns())));
+r.get('/runs/latest', wrap(async (req, res) => res.json(await Q.getRun(await Q.resolveRunId()))));
+r.get('/runs/:id', wrap(async (req, res) => res.json(await Q.getRun(Number(req.params.id)))));
+
+let running = false;
+r.post('/runs', wrap(async (req, res) => {
+  if (running) return res.status(409).json({ error: 'A run is already in progress' });
+  const requested = req.body?.input_dir ? path.resolve(ROOT, req.body.input_dir) : config.dataDir;
+  if (!requested.startsWith(ROOT)) throw new Q.BadRequest('input_dir must be a folder inside the project');
+  running = true;
+  try {
+    // Heavy work runs on a worker thread: the API keeps serving other requests meanwhile.
+    const summary = await runPipelineInWorker({
+      inputDir: requested,
+      outputDir: req.body?.write_output === false ? null : config.outputDir,
+      month: req.body?.month ?? null,
+      mode: req.body?.mode === 'append' ? 'append' : 'replace',
+      allowNoDb: false,
+    });
+    res.status(201).json(summary);
+  } catch (err) {
+    // Problems with the input (missing file or column) are the caller's to fix: 400 with the reason.
+    if (/Could not find the|missing column|Input folder not found/i.test(err.message)) throw new Q.BadRequest(err.message);
+    throw err;
+  } finally {
+    running = false;
+  }
+}));
+
+// ---- MIS ----
+r.get('/months', wrap(async (req, res) => res.json(await Q.getMonths(await runOf(req)))));
+r.get('/mis', wrap(async (req, res) => res.json(await Q.getMis(await runOf(req), monthParam(req)))));
+r.get('/mis/trend', wrap(async (req, res) => {
+  const all = await Q.getMis(await runOf(req));
+  res.json(Object.entries(all).map(([month, v]) => ({ month, ...v, top_5_vendors: undefined })));
+}));
+r.get('/mis/:month', wrap(async (req, res) => {
+  if (!Q.isMonth(req.params.month)) throw new Q.BadRequest('month must look like 2026-07');
+  res.json((await Q.getMis(await runOf(req), req.params.month))[req.params.month]);
+}));
+r.get('/dashboard', wrap(async (req, res) => res.json(await Q.dashboard(await runOf(req), monthParam(req)))));
+
+// ---- reconciliation results ----
+r.get('/matches', wrap(async (req, res) => res.json(await Q.listMatches(await runOf(req), { ...req.query, month: monthParam(req) }))));
+r.get('/matches/summary', wrap(async (req, res) => res.json(await Q.matchSummary(await runOf(req), monthParam(req)))));
+r.get('/matches/:matchId', wrap(async (req, res) => res.json(await Q.getMatchGroup(await runOf(req), req.params.matchId))));
+r.get('/exceptions', wrap(async (req, res) => res.json(await Q.listExceptions(await runOf(req), { ...req.query, month: monthParam(req) }))));
+r.get('/exceptions/summary', wrap(async (req, res) => res.json(await Q.exceptionSummary(await runOf(req), monthParam(req)))));
+
+// ---- records ----
+r.get('/invoices', wrap(async (req, res) => res.json(await Q.listInvoices(await runOf(req), { ...req.query, month: monthParam(req) }))));
+r.get('/vouchers', wrap(async (req, res) => res.json(await Q.listVouchers(await runOf(req), { ...req.query, month: monthParam(req) }))));
+r.get('/bank-lines', wrap(async (req, res) => res.json(await Q.listBankLines(await runOf(req), { ...req.query, month: monthParam(req) }))));
+r.get('/records/:source/:id', wrap(async (req, res) => res.json(await Q.traceRecord(await runOf(req), req.params.source, req.params.id))));
+r.get('/parties', wrap(async (req, res) => res.json(await Q.listParties(req.query))));
+r.get('/data-quality', wrap(async (req, res) => res.json(await Q.dataQuality(await runOf(req)))));
+
+// ---- exports: the scored files, generated from the database ----
+r.get('/export/matches.csv', wrap(async (req, res) => {
+  const { items } = await Q.listMatches(await runOf(req), { month: monthParam(req), limit: 100000 });
+  res.type('text/csv').attachment(`matches${req.query.month ? `_${req.query.month}` : ''}.csv`)
+    .send(toCsv(items.map((m) => ({ ...m, confidence: Number.isInteger(m.confidence) ? m.confidence.toFixed(1) : m.confidence })), MATCH_COLUMNS));
+}));
+r.get('/export/exceptions.csv', wrap(async (req, res) => {
+  const { items } = await Q.listExceptions(await runOf(req), { month: monthParam(req), limit: 100000 });
+  res.type('text/csv').attachment(`exceptions${req.query.month ? `_${req.query.month}` : ''}.csv`).send(toCsv(items, EXCEPTION_COLUMNS));
+}));
+r.get('/export/mis_summary.json', wrap(async (req, res) => {
+  res.attachment('mis_summary.json').json(await Q.getMis(await runOf(req), monthParam(req)));
+}));
+
+export default r;
