@@ -21,6 +21,7 @@ COPY package.json package-lock.json ./
 COPY src ./src
 COPY bin ./bin
 COPY scripts ./scripts
+COPY docs ./docs
 COPY docker-entrypoint.sh ./docker-entrypoint.sh
 
 # data/ (the confidential CSVs) is mounted at run time, never baked into the image.

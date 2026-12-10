@@ -9,6 +9,7 @@ output
 test
 postman
 *.md
+!docs/*.md
 .git
 .gitignore
 Dockerfile

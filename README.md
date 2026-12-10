@@ -96,6 +96,16 @@ Base URL `http://localhost:4000/api`. Every read uses the latest successful run 
 
 The dashboard and the files cannot drift apart: the files and the database are both written from the same engine result, and the exports regenerate the files from the database. Scoring the API exports for July also gives 100%.
 
+## Documentation pages
+
+`docs/` holds the documentation shown on the dashboard's **Docs** page (`/docs`): `overview`, `data-flow`, `database`,
+`api` and `pages`, listed in order in `docs/index.json`. The API serves them (`GET /api/docs`, `GET /api/docs/:slug`),
+re-reading a file only when it changes on disk, so a page can be edited on the server without rebuilding anything.
+Diagrams are written as ` ```mermaid ` blocks and drawn by the dashboard.
+
+`docs/api.md` is generated from the running API, with real responses: start the API with data loaded, then
+`npm run docs:api` (it refuses to write the file if any example fails).
+
 ## 4. How matching works
 
 Amounts are held as integer paise, so comparisons are exact. Matching runs in passes, surest first; each pass only sees what is still unmatched, and every link stores the rule that made it (`rule` column in the DB and in `links_with_rules.csv`).

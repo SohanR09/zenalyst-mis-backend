@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
 import { config } from '../config.js';
 import routes from './routes/index.js';
+import docsRoutes from './routes/docs.js';
 import { NotFound, BadRequest } from '../db/queries.js';
 import { closePool } from '../db/pool.js';
 
@@ -29,6 +30,7 @@ export function createApp() {
       '/api/invoices', '/api/vouchers', '/api/bank-lines', '/api/records/:source/:id', '/api/parties', '/api/runs', '/api/data-quality', '/api/export/matches.csv'],
   }));
   app.use('/api', routes);
+  app.use('/api', docsRoutes);
   app.use((req, res) => res.status(404).json({ error: `No route ${req.method} ${req.path}` }));
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {

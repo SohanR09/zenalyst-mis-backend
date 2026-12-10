@@ -26,6 +26,7 @@ services:
       - ./data:/app/data:ro       # the data pack (CSV files), read-only
       - ./output:/app/output      # files written by runs
       - ./rules:/app/rules:ro     # rules files for the rule engine (bonus): --rules /app/rules/<file>.md
+      - ./docs:/app/docs:ro       # documentation pages: editing a file here updates the Docs page, no rebuild
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4000/api/health"]
       interval: 30s

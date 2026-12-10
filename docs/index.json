@@ -1,0 +1,7 @@
+[
+  { "slug": "overview", "title": "Overview", "description": "What the app does, its parts, and where to read next" },
+  { "slug": "data-flow", "title": "Data flow", "description": "End to end, backend pipeline and frontend data flow, with diagrams" },
+  { "slug": "database", "title": "Database", "description": "Schema, keys, indexes and the relationships between tables" },
+  { "slug": "api", "title": "API reference", "description": "Every route with its HTTP method, parameters and a real example response" },
+  { "slug": "pages", "title": "Dashboard pages", "description": "Every page: what it shows, what it is for, and where its data comes from" }
+]
