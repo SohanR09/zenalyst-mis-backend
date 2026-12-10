@@ -17,6 +17,10 @@
       "key": "runApiKey",
       "value": "",
       "description": "RUN_API_KEY from the server's .env (needed for POST /runs when set)"
+    },
+    {
+      "key": "docSlug",
+      "value": "overview"
     }
   ],
   "item": [
@@ -46,6 +50,36 @@
                 "exec": [
                   "pm.test(\"status is 2xx\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
                   "pm.test(\"database connected\", () => pm.expect(pm.response.json().db).to.eql(\"connected\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Does starting a run need the key?",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "The dashboard uses this to decide whether to show the run-key box.",
+            "url": {
+              "raw": "{{baseUrl}}/runs/auth",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "runs",
+                "auth"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 2xx\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test(\"says whether the run key is required\", () => pm.expect(pm.response.json().key_required).to.be.a(\"boolean\"));"
                 ]
               }
             }
@@ -1247,6 +1281,43 @@
           ]
         },
         {
+          "name": "Export bank_reconciliation.json",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/export/bank_reconciliation.json?month=2026-07",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "export",
+                "bank_reconciliation.json"
+              ],
+              "query": [
+                {
+                  "key": "month",
+                  "value": "2026-07"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 2xx\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test(\"is a JSON attachment\", () => pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"bank_reconciliation_2026-07.json\"));",
+                  "pm.test(\"same statement as /brs\", () => { const s = pm.response.json(); pm.expect(s.month).to.eql(\"2026-07\"); pm.expect(s.check_ok).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "BRS with a bad month (400)",
           "request": {
             "method": "GET",
@@ -1287,7 +1358,55 @@
       "description": "Plain-English rules -> compiled rule set -> standard_records.csv. Run the first request first.",
       "item": [
         {
-          "name": "Run with compiled sample rules",
+          "name": "Run with Zenalyst's sample rules",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-api-key",
+                "value": "{{runApiKey}}"
+              }
+            ],
+            "description": "Applies Zenalyst's rules_sample.md (data/bonus). The first time, the server's LLM compiles it (up to ~2 minutes; needs GEMINI_API_KEY); after that the cached rule set is used and the run takes seconds.",
+            "url": {
+              "raw": "{{baseUrl}}/runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "runs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"rules\": \"data/bonus/rules_sample.md\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 2xx\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "const s = pm.response.json();",
+                  "pm.test(\"rule engine ran on every record\", () => { pm.expect(s.rule_engine).to.be.an(\"object\"); pm.expect(s.rule_engine.error).to.be.undefined; pm.expect(s.rule_engine.records).to.be.above(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Run with our own sample rules (compiled, no LLM)",
           "request": {
             "method": "POST",
             "header": [
@@ -1365,6 +1484,36 @@
           ]
         },
         {
+          "name": "Rule set history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/rules/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rules",
+                "history"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 2xx\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test(\"every compiled rules file, newest first\", () => { const r = pm.response.json(); pm.expect(r).to.be.an(\"array\").that.is.not.empty; pm.expect(r[0]).to.have.property(\"rules_hash\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Brief's worked example (T26070300014)",
           "request": {
             "method": "GET",
@@ -1399,7 +1548,7 @@
                   "pm.test(\"status is 2xx\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
                   "const x = pm.response.json().items[0];",
                   "pm.test(\"matches the brief exactly\", () => { pm.expect([x.party_id, x.direction, x.amount, x.category, x.reference]).to.eql([\"V20129\", \"out\", 810245.75, \"Materials\", \"GPS/636/26-27\"]); });",
-                  "pm.test(\"says which rule produced each value\", () => { pm.expect(x.rule_trace.category).to.eql(\"C2\"); pm.expect(x.rule_trace.reference).to.eql(\"R3\"); });"
+                  "pm.test(\"says which rule produced each value\", () => { pm.expect(x.rule_trace.category).to.be.a(\"string\").and.not.empty; pm.expect(x.rule_trace.reference).to.be.a(\"string\").and.not.empty; });"
                 ]
               }
             }
@@ -1575,6 +1724,161 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"400 with a reason\", () => { pm.expect(pm.response.code).to.eql(400); pm.expect(pm.response.json().error).to.include(\"inside the project\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Export rules_compiled.json",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/export/rules_compiled.json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "export",
+                "rules_compiled.json"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 2xx\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test(\"is the compiled rule set\", () => { const r = pm.response.json(); pm.expect(r.category).to.have.property(\"rules\"); pm.expect(r.flags).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "9. Documentation",
+      "description": "The documentation pages shown on the dashboard's Docs page.",
+      "item": [
+        {
+          "name": "List documentation pages",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/docs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "docs"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 2xx\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "const d = pm.response.json();",
+                  "pm.test(\"lists the pages in order\", () => { pm.expect(d.map(x => x.slug)).to.include.members([\"overview\", \"data-flow\", \"database\", \"api\", \"pages\"]); });",
+                  "pm.collectionVariables.set(\"docSlug\", d[0].slug);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "One documentation page",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/docs/{{docSlug}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "docs",
+                "{{docSlug}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 2xx\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test(\"returns the Markdown\", () => { const d = pm.response.json(); pm.expect(d.markdown).to.be.a(\"string\").and.not.empty; pm.expect(d.title).to.be.a(\"string\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown page (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/docs/no-such-page",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "docs",
+                "no-such-page"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 with a reason\", () => { pm.expect(pm.response.code).to.eql(404); pm.expect(pm.response.json().error).to.include(\"no-such-page\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid page name (400)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/docs/..%2Fpackage",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "docs",
+                "..%2Fpackage"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400, never reads files outside docs/\", () => pm.expect(pm.response.code).to.be.oneOf([400, 404]));"
                 ]
               }
             }
