@@ -1,9 +1,9 @@
 {
   "rule_set": {
-    "rulesFile": "rules_sample.compiled.json",
-    "hash": "64788684e0b44c7d45e9f1424e24e12422125f488ba3e57bb9fa8ccaddf06637",
-    "model": "file",
-    "source": "compiled file rules_sample.compiled.json"
+    "rulesFile": "rules_sample.md",
+    "hash": "df12c5c5ab025f971f0594c09ce3b33b48d06af802af29de17c301d801853b97",
+    "model": "gemini:gemini-3.5-flash",
+    "source": "cache (database)"
   },
   "stats": {
     "records": 2945,
@@ -13,188 +13,96 @@
       "tally": 785
     },
     "by_category": {
-      "Materials": 1049,
-      "Revenue": 614,
-      "Subcontract": 516,
-      "Equipment Hire": 258,
-      "Bank Charges": 234,
-      "Professional Services": 116,
-      "Logistics & Fuel": 116,
-      "Taxes": 12,
-      "Payroll": 12,
+      "Materials": 1076,
+      "Subcontract": 489,
+      "Collections": 309,
+      "Revenue": 305,
+      "Equipment hire": 258,
+      "Bank charges": 234,
+      "Professional fees": 116,
+      "Logistics": 116,
+      "Statutory": 18,
       "Rent": 6,
-      "Finance Costs": 6,
-      "Interest Income": 6
+      "Finance cost": 6,
+      "Payroll": 6,
+      "Interest income": 6
     },
-    "with_reference": 1936,
+    "with_reference": 1873,
     "by_flag": {
-      "overdue": 862,
-      "weekend": 272,
+      "no_reference": 796,
       "high_value": 213,
-      "exception": 18,
-      "round_amount": 3
+      "cheque": 55
     },
     "rule_usage": {
       "C1": {
-        "matched": 614,
-        "used": 614
+        "matched": 305,
+        "used": 305
       },
-      "C2": {
-        "matched": 1049,
-        "used": 1049
-      },
-      "C3": {
-        "matched": 516,
-        "used": 516
-      },
-      "C4": {
+      "C10": {
         "matched": 258,
         "used": 258
       },
-      "C5": {
+      "C11": {
         "matched": 116,
         "used": 116
+      },
+      "C12": {
+        "matched": 116,
+        "used": 116
+      },
+      "C13": {
+        "matched": 1076,
+        "used": 1076
+      },
+      "C2": {
+        "matched": 309,
+        "used": 309
+      },
+      "C3": {
+        "matched": 6,
+        "used": 6
+      },
+      "C4": {
+        "matched": 18,
+        "used": 18
+      },
+      "C5": {
+        "matched": 6,
+        "used": 6
       },
       "C6": {
-        "matched": 116,
-        "used": 116
+        "matched": 6,
+        "used": 6
       },
-      "C7a": {
-        "matched": 12,
-        "used": 12
-      },
-      "C7b": {
-        "matched": 12,
-        "used": 12
-      },
-      "C7c": {
+      "C7": {
         "matched": 234,
         "used": 234
       },
-      "C7d": {
-        "matched": 6,
-        "used": 6
-      },
-      "C7e": {
-        "matched": 6,
-        "used": 6
-      },
-      "C7f": {
-        "matched": 6,
-        "used": 6
-      },
       "C8": {
         "matched": 6,
-        "used": 0
+        "used": 6
+      },
+      "C9": {
+        "matched": 489,
+        "used": 489
       },
       "F1": {
         "matched": 213,
         "used": 213
       },
       "F2": {
-        "matched": 3,
-        "used": 3
+        "matched": 796,
+        "used": 796
       },
       "F3": {
-        "matched": 272,
-        "used": 272
-      },
-      "F5": {
-        "matched": 18,
-        "used": 18
-      },
-      "F6": {
-        "matched": 862,
-        "used": 862
+        "matched": 55,
+        "used": 55
       },
       "R1": {
-        "matched": 1179,
-        "used": 1179
-      },
-      "R2": {
-        "matched": 761,
-        "used": 559
-      },
-      "R3": {
-        "matched": 220,
-        "used": 198
+        "matched": 2669,
+        "used": 1873
       }
     }
   },
-  "issues": [
-    {
-      "type": "unclear_rule",
-      "severity": "warning",
-      "text": "overdue: an invoice that is past its due date",
-      "message": "The rule does not say as of which date, or whether paid invoices count. Compiled as: due date before the latest date in the data, for every invoice."
-    },
-    {
-      "type": "unclear_rule",
-      "severity": "warning",
-      "text": "Journal vouchers in Tally are Bank Charges / Interest received is Interest Income",
-      "message": "An interest journal matches both rules. The more specific rule (Interest Income) is placed first; the overlap is reported."
-    },
-    {
-      "type": "unclear_rule",
-      "severity": "warning",
-      "text": "electrical goods and cables (Materials) / electrical contractors (Subcontract)",
-      "message": "Both rules mention electrical. Compiled so that names containing 'contractor' are never Materials."
-    },
-    {
-      "type": "conflict",
-      "severity": "warning",
-      "field": "category",
-      "rules": [
-        "C7d",
-        "C8"
-      ],
-      "rule_texts": [
-        "Interest received is Interest Income.",
-        "Journal vouchers in Tally are Bank Charges."
-      ],
-      "values": [
-        "Interest Income",
-        "Bank Charges"
-      ],
-      "records": 3,
-      "examples": [
-        "tally:JNL-0090",
-        "tally:JNL-0092",
-        "tally:JNL-0094"
-      ],
-      "message": "3 record(s) match both C7d and C8 with different category values (Interest Income vs Bank Charges). The first rule was used."
-    },
-    {
-      "type": "unresolved_value",
-      "severity": "info",
-      "field": "reference",
-      "rules": [
-        "R3"
-      ],
-      "rule_texts": [
-        "For a bank line, find the party's SAP bill with the number written at the end of the description; blank if there is no number."
-      ],
-      "records": 22,
-      "examples": [
-        "bank:T26070200004",
-        "bank:T26070600055",
-        "bank:T26070700066",
-        "bank:T26071300104",
-        "bank:T26071400120"
-      ],
-      "message": "22 record(s) matched R3 but no reference could be worked out: the line quotes 2 bills (INV-2112, INV-2110); the line quotes 2 bills (INV-2103, INV-2140); the line quotes 2 bills (RKLC/800/26-27, RKLC/811/26-27)"
-    },
-    {
-      "type": "unused_rule",
-      "severity": "info",
-      "rules": [
-        "F4"
-      ],
-      "rule_texts": [
-        "A payment or receipt with a customer or vendor whose SAP ID cannot be found."
-      ],
-      "records": 0,
-      "message": "F4 did not match any record in this data"
-    }
-  ]
+  "issues": []
 }

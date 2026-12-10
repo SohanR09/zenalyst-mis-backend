@@ -4,6 +4,7 @@
 //          [--expected data/bonus/expected_july_standard_records.csv] [--verbose]
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const args = process.argv.slice(2);
 const arg = (k, d) => (args.includes(`--${k}`) ? args[args.indexOf(`--${k}`) + 1] : d);
@@ -52,7 +53,8 @@ export function evaluateStandardRecords(outputFile, expectedFile) {
   return { total: expected.length, score, diffs, missing };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
+// Run directly (not imported by the tests). fileURLToPath gives the right path on Windows too.
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const output = arg('output', 'output/standard_records.csv');
   const expected = arg('expected', 'data/bonus/expected_july_standard_records.csv');
   const r = evaluateStandardRecords(output, expected);
