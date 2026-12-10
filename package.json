@@ -20,7 +20,8 @@
     "evaluate": "node scripts/evaluate.js",
     "test": "node --test",
     "rules:compare": "node scripts/compare-rules.js",
-    "docs:api": "node scripts/build-api-docs.js"
+    "docs:api": "node scripts/build-api-docs.js",
+    "rules:evaluate": "node scripts/evaluate-rules.js"
   },
   "dependencies": {
     "cors": "^2.8.5",

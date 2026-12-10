@@ -5,6 +5,7 @@
 // Condition:  {"all":[C,…]} | {"any":[C,…]} | {"not":C} | {"field":F,"op":OP,"value":V}
 // Value:      {"const":"Materials"}
 //             {"field":F, "pick":"first|last|join", "join":";"}
+//             {"list":{"field":F,"only_in":F2,"sort":true,"join":";"}}
 //             {"extract":{"field":F,"pattern":"regex","group":1}}
 //             {"match_party_reference":{"numbers_from":F,"multiple":"blank|first|join"}}
 //             {"map":{"field":F,"cases":{"a":"X"},"default":"Y"}}
@@ -35,7 +36,7 @@ export const CONDITION_OPS = {
   is_false: 'boolean field is false (no value needed)',
 };
 
-export const VALUE_KINDS = ['const', 'field', 'extract', 'match_party_reference', 'map', 'template', 'first_of'];
+export const VALUE_KINDS = ['const', 'field', 'list', 'extract', 'match_party_reference', 'map', 'template', 'first_of'];
 export const TRANSFORMS = ['upper', 'lower', 'trim', 'title'];
 
 const regexCache = new Map();
@@ -120,6 +121,17 @@ export function evaluate(expr, rec) {
       out = { value: v.length ? (pick === 'join' ? v.join(expr.join ?? ';') : pick === 'last' ? v[v.length - 1] : v[0]) : null };
       if (v.length > 1 && pick === 'first') out.note = `${v.length} values in ${expr.field}; used the first`;
     } else out = { value: isEmpty(v) ? null : String(v) };
+  } else if (expr.list) {
+    // A list field, optionally kept only where it also appears in another list field, sorted and joined.
+    const { field, only_in: onlyIn, sort = false, join = ';' } = expr.list;
+    let items = Array.isArray(rec[field]) ? rec[field] : isEmpty(rec[field]) ? [] : [String(rec[field])];
+    if (onlyIn) {
+      const allowed = new Set((Array.isArray(rec[onlyIn]) ? rec[onlyIn] : [rec[onlyIn]]).map((x) => lc(x)));
+      items = items.filter((x) => allowed.has(lc(x)));
+    }
+    items = [...new Set(items)];
+    if (sort) items = items.slice().sort();
+    out = { value: items.length ? items.join(join) : null };
   } else if (expr.extract) {
     const { field, pattern, group = 1 } = expr.extract;
     const m = asText(rec[field]).match(compileRegex(pattern));

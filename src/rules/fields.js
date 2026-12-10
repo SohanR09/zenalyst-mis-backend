@@ -6,7 +6,7 @@
 // Only category, reference and flags come from the rules.
 
 import { nameScore } from '../recon/names.js';
-import { extractRefs, refParts } from '../recon/refs.js';
+import { chequeNo, extractRefs, refParts } from '../recon/refs.js';
 
 /** Field catalogue: name -> [type, description]. Shown to the LLM and used by the validator. */
 export const FIELDS = {
@@ -30,7 +30,9 @@ export const FIELDS = {
   payment_mode: ['enum', 'NEFT | RTGS | IMPS | UPI | FT | TRF | CHQ (bank only; blank when not written)'],
   counterparty: ['string', 'name written in the bank description, e.g. GANESH PLUMBING SUPPLI (bank only)'],
   trailing_numbers: ['list', 'numbers written after the name in the bank description, e.g. ["636"] (bank only)'],
-  refs_in_text: ['list', 'invoice / bill references found in the narration or description, in SAP form, e.g. ["INV-2113","SBC/897/26-27"]'],
+  refs_in_text: ['list', 'invoice / bill references written out in the narration or description, in SAP form, e.g. ["INV-2113","SBC/897/26-27"]'],
+  mentioned_refs: ['list', 'every invoice / bill reference the record mentions in any text field, in SAP form: written-out references plus bare bill numbers (e.g. "636" at the end of a bank line) resolved to the party\'s SAP bill with that number; sap: its own Reference. Not yet filtered to the party'],
+  cheque_number: ['string', 'cheque number written on the record: bank CHQ / clearing lines, or a cheque number mentioned in a Tally narration; blank otherwise'],
   linked_sap_references: ['list', 'SAP references of the invoices this record is linked to by reconciliation (a voucher\'s invoices; a bank line\'s invoices through its voucher)'],
   party_references: ['list', 'every SAP reference of this record\'s party'],
   net: ['number', 'net amount before GST (sap only)'],
@@ -45,6 +47,8 @@ export const FIELDS = {
   exception_type: ['enum', 'unmatched | duplicate | amount_mismatch | needs_review (from reconciliation); blank when the record has no exception'],
   is_reconciled: ['boolean', 'has at least one confirmed reconciliation link'],
   link_count: ['number', 'number of reconciliation links of this record'],
+  category: ['string', 'OUTPUT so far: the category the category rules produced (readable by reference and flag rules only)'],
+  reference: ['string', 'OUTPUT so far: the reference the reference rules produced, ";"-joined (readable by flag rules only)'],
 };
 
 const r2 = (paise) => (paise == null ? null : Math.round(paise) / 100);
@@ -108,10 +112,22 @@ export function buildRecordViews(ctx) {
       is_reconciled: links.sure > 0,
       link_count: links.all,
       sap_reference: '', narration: '', ledger: '', ledger_kind: '', description: '', bank_ref_no: '',
-      bank_category: '', payment_mode: '', counterparty: '', trailing_numbers: [], refs_in_text: [],
+      bank_category: '', payment_mode: '', counterparty: '', trailing_numbers: [], refs_in_text: [], mentioned_refs: [], cheque_number: '', category: '', reference: '',
       linked_sap_references: [], net: null, gst: null, gross: null, due_date: '', days_past_due: null,
       ...extra,
     };
+  };
+
+  // A bare number ("636", "2112") is a bill of the record's party when that party has exactly one
+  // SAP reference with that number.
+  const numberOf = (ref) => { const m = String(ref).match(/\d+/); return m ? String(Number(m[0])) : null; };
+  const resolveBareNumbers = (nums, partyId) => {
+    const refs = partyId ? [...(refsByParty.get(partyId) ?? [])] : [];
+    if (!refs.length) return [];
+    return nums.flatMap((n) => {
+      const hits = refs.filter((r) => numberOf(r) === String(Number(n)));
+      return hits.length === 1 ? hits : [];
+    });
   };
 
   const views = [];
@@ -125,6 +141,7 @@ export function buildRecordViews(ctx) {
       text: [inv.partyName, inv.reference].filter(Boolean).join(' '),
       sap_reference: inv.reference ?? '',
       refs_in_text: inv.reference ? [inv.reference] : [],
+      mentioned_refs: inv.reference ? [inv.reference] : [],
       linked_sap_references: inv.reference ? [inv.reference] : [],
       net: r2(inv.net), gst: r2(inv.gst), gross: r2(inv.gross),
       due_date: inv.dueDate ?? '',
@@ -145,6 +162,8 @@ export function buildRecordViews(ctx) {
       ledger: v.ledger ?? '',
       ledger_kind: lm?.kind ?? '',
       refs_in_text: uniq(extractSapRefs(v.narration)),
+      mentioned_refs: uniq([...extractSapRefs(v.narration), ...resolveBareNumbers(barNumbersInNarration(v.narration), partyId)]),
+      cheque_number: chequeNo(v.narration) ?? '',
       linked_sap_references: uniq(v.sapLinks.map(invRef)),
     }));
   }
@@ -166,6 +185,8 @@ export function buildRecordViews(ctx) {
       counterparty: b.parsed?.name ?? '',
       trailing_numbers: trailing,
       refs_in_text: uniq(extractSapRefs(b.description)),
+      mentioned_refs: uniq([...extractSapRefs(b.description), ...resolveBareNumbers(trailing, partyId)]),
+      cheque_number: b.parsed?.cheque ?? '',
       linked_sap_references: uniq(viaVoucher.flatMap((v) => v.sapLinks.map(invRef))),
     }));
   }
@@ -173,6 +194,15 @@ export function buildRecordViews(ctx) {
 }
 
 // References written in free text, in the form SAP uses. Reuses the reconciliation's extractor.
+/** Bill numbers written without a prefix in a narration: "bill no 812", "bills 812 & 813". */
+function barNumbersInNarration(text) {
+  const out = [];
+  for (const m of String(text ?? '').matchAll(/\bbills?\s*(?:no\.?|nos\.?|#)?\s*((?:\d{2,6})(?:\s*(?:,|&|and)\s*\d{2,6})*)/gi)) {
+    out.push(...(m[1].match(/\d{2,6}/g) ?? []));
+  }
+  return out;
+}
+
 // Only forms SAP uses count (INV-2113, SBC/897/26-27); "GSTR-3B" in a GST narration is not a bill.
 function extractSapRefs(text) {
   return extractRefs(text).flatMap((r) => {

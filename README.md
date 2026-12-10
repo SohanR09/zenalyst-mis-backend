@@ -204,8 +204,14 @@ disappeared are removed. Tested: loading July–August then the full data gave 8
 became overdue, two vouchers whose exception cleared) and 1,806 unchanged; the same data again changed nothing; a
 different rules file re-processed all 2,945.
 
-**Sample rules.** The data pack had no `bonus/rules_sample.md`, so `rules/rules_sample.md` is our own, in the style
-the brief describes, with deliberate ambiguities (an "overdue" with no date, two overlapping category rules).
+**Zenalyst's sample rules** (`data/bonus/`, sent separately, git-ignored as confidential): `npm run rules:evaluate`
+scores a `standard_records.csv` against `expected_july_standard_records.csv` field by field, the way the bonus is
+scored. Our hand-compiled version of their rules (`data/bonus/rules_sample.compiled.json`) scores 100% on all 874 July
+records and every field; a test checks this. To check what the LLM compiles:
+`run --input data --output output --rules data/bonus/rules_sample.md` then `npm run rules:evaluate`.
+
+**Our own sample rules.** Before Zenalyst's file arrived, `rules/rules_sample.md` was written in the same style,
+with deliberate ambiguities (an "overdue" with no date, two overlapping category rules).
 `rules/rules_sample.compiled.json` is that file compiled; under it the brief's example line becomes exactly
 `bank,T26070300014,2026-07-03,V20129,out,810245.75,Materials,GPS/636/26-27,`. `rules/rules_alt.md` is a
 deliberately different rule set (categories by vendor ID range, other flags, references in lower case) to show

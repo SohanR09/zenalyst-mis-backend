@@ -1,11 +1,28 @@
+# ---- Dependencies ----
 node_modules/
+
+# ---- Secrets: never commit ----
 .env
-# The data pack is confidential: keep it out of public repos.
+.env.*
+!.env.example
+
+# ---- Confidential data pack (copy it into data/ on each machine; never commit) ----
 data/*.csv
 data/*.json
 data/answer_key_july/
+# Zenalyst bonus pack: rules_sample.md, expected_july_standard_records.csv,
+# and rules_sample.compiled.json (our compiled version of their rules)
+data/bonus/
 
-# Built dashboard files are copied here on the server, not committed
+# ---- Generated at run time ----
+# Compiled-rules cache (the database also caches them)
+.rules-cache/
+# Built dashboard copied here on the server
 dashboard/*
 !dashboard/.gitkeep
-.rules-cache/
+
+# ---- Logs and OS files ----
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

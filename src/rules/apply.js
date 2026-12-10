@@ -70,9 +70,12 @@ export function applyRuleSet(raw, views) {
     return row;
   });
 
-  function buildRow(rec) {
-    const cat = pickField('category', rec);
-    const ref = pickField('reference', rec);
+  function buildRow(base) {
+    // Outputs become readable as they are produced: reference rules see the category; flag rules see both.
+    const cat = pickField('category', base);
+    const withCat = { ...base, category: cat?.value ?? '' };
+    const ref = pickField('reference', withCat);
+    const rec = { ...withCat, reference: ref?.value ?? '' };
     const flagHits = [];
     for (const f of rs.flags) {
       if (test(f.when, rec)) { flagHits.push(f); use(f.id, 'matched'); use(f.id, 'used'); }

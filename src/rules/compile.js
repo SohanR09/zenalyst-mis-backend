@@ -15,7 +15,7 @@ import { validateRuleSet, normalizeRuleSet } from './validate.js';
 import { createLlm, llmSettings, parseJsonAnswer } from './llm.js';
 import { applyRuleSet } from './apply.js';
 
-export const PROMPT_VERSION = 'rules-v3';
+export const PROMPT_VERSION = 'rules-v4';
 const MAX_FIXES = 2;
 const MAX_DATA_CHECKS = 1;
 
@@ -77,6 +77,9 @@ ${opLines}
 VALUES (what a category or reference rule produces)
 {"const":"Materials"}                                   a fixed text
 {"field":"sap_reference"}                              a field; for list fields add "pick":"first"|"last"|"join" (and "join":";")
+{"list":{"field":"mentioned_refs","only_in":"party_references","sort":true,"join":";"}}   a list field, optionally kept
+                                                       only where it also appears in another list, de-duplicated,
+                                                       sorted, joined (blank when nothing is left)
 {"extract":{"field":"narration","pattern":"regex","group":1}}   part of a text (JavaScript regex, case-insensitive)
 {"match_party_reference":{"numbers_from":"trailing_numbers","multiple":"blank"}}   the SAP reference of the record's party
                                                        whose bill number equals a number written on the record. Blank if none
@@ -119,6 +122,11 @@ HOW TO COMPILE
   or "none".
 - Each flag must fire only on the records its sentence describes. Do not add extra branches that widen it (for
   example "any record with no party" when the rule is about customer or vendor payments).
+- Rules are applied in this order: category, then reference, then flags. Reference rules can read the computed
+  "category"; flag rules can read the computed "category" and "reference" (e.g. a flag for records with no reference).
+- References: "mentioned_refs" already holds every reference the record mentions in standard SAP form, including bare
+  bill numbers resolved to the party's bills. "Keep only references that match an invoice of the same party" is
+  {"list":{"field":"mentioned_refs","only_in":"party_references",...}}.
 - Money: amounts are rupees. 1 lakh = 100000, 1 crore = 10000000.
 - Dates are YYYY-MM-DD strings.
 - If a rule is unclear or two rules contradict each other, do NOT guess silently: compile the most reasonable

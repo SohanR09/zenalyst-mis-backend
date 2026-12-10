@@ -187,3 +187,14 @@ test('llm settings: a reviewer\'s own OPENAI_API_KEY or GOOGLE_API_KEY is picked
   assert.equal(llmSettings({ GEMINI_API_KEY: 'g', LLM_MODEL: 'x' }).model, 'x');
   assert.equal(llmSettings({}).provider, '');
 });
+
+const bonus = path.join(root, 'data', 'bonus');
+const hasBonus = fs.existsSync(path.join(bonus, 'expected_july_standard_records.csv')) && fs.existsSync(path.join(bonus, 'rules_sample.compiled.json'));
+test('Zenalyst sample rules (compiled) reproduce their expected July standard records', { skip: !hasBonus && 'bonus pack not present' }, async () => {
+  const { evaluateStandardRecords } = await import('../scripts/evaluate-rules.js');
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), 'std-'));
+  await runPipeline({ inputDir: path.join(root, 'data'), outputDir: out, useDb: false, rules: { compiledFile: path.join(bonus, 'rules_sample.compiled.json') }, log: () => {} });
+  const r = evaluateStandardRecords(path.join(out, 'standard_records.csv'), path.join(bonus, 'expected_july_standard_records.csv'));
+  assert.equal(r.missing.length, 0);
+  for (const [f, n] of Object.entries(r.score)) assert.equal(n, r.total, `${f}: ${r.total - n} wrong, e.g. ${JSON.stringify(r.diffs[f][0])}`);
+});

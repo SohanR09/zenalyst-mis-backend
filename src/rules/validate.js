@@ -51,6 +51,10 @@ function checkValue(v, where, errors) {
   if (!kind) { errors.push(`${where}: value must use one of ${VALUE_KINDS.join(', ')}`); return; }
   if (v.transform && (!Array.isArray(v.transform) || v.transform.some((t) => !TRANSFORMS.includes(t)))) errors.push(`${where}: transform must be a list of ${TRANSFORMS.join(', ')}`);
   if (kind === 'field' && !KNOWN_FIELDS.includes(v.field)) errors.push(`${where}: unknown field "${v.field}"`);
+  if (kind === 'list') {
+    if (!KNOWN_FIELDS.includes(v.list?.field)) errors.push(`${where}: list has unknown field "${v.list?.field}"`);
+    if (v.list?.only_in && !KNOWN_FIELDS.includes(v.list.only_in)) errors.push(`${where}: list.only_in has unknown field "${v.list.only_in}"`);
+  }
   if (kind === 'extract') {
     if (!KNOWN_FIELDS.includes(v.extract?.field)) errors.push(`${where}: extract has unknown field "${v.extract?.field}"`);
     try { compileRegex(String(v.extract?.pattern)); } catch (e) { errors.push(`${where}: bad regular expression in extract (${e.message})`); }
