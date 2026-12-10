@@ -7,6 +7,7 @@ import { getPool } from '../../db/pool.js';
 import { config, ROOT } from '../../config.js';
 import { runPipelineInWorker } from '../../workers/runInWorker.js';
 import { toCsv, MATCH_COLUMNS, EXCEPTION_COLUMNS } from '../../output/writers.js';
+import { brsCsvRows, BRS_CSV_COLUMNS } from '../../mis/brs.js';
 
 const r = Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -86,6 +87,8 @@ r.get('/mis/:month', wrap(async (req, res) => {
   if (!Q.isMonth(req.params.month)) throw new Q.BadRequest('month must look like 2026-07');
   res.json((await Q.getMis(await runOf(req), req.params.month))[req.params.month]);
 }));
+// Bank reconciliation statement (bonus): book balance -> reconciling items -> bank balance.
+r.get('/brs', wrap(async (req, res) => res.json(await Q.getBrs(await runOf(req), monthParam(req)))));
 r.get('/dashboard', wrap(async (req, res) => res.json(await Q.dashboard(await runOf(req), monthParam(req)))));
 
 // ---- reconciliation results ----
@@ -115,6 +118,14 @@ r.get('/export/exceptions.csv', wrap(async (req, res) => {
 }));
 r.get('/export/mis_summary.json', wrap(async (req, res) => {
   res.attachment('mis_summary.json').json(await Q.getMis(await runOf(req), monthParam(req)));
+}));
+r.get('/export/bank_reconciliation.csv', wrap(async (req, res) => {
+  const s = await Q.getBrs(await runOf(req), monthParam(req));
+  res.type('text/csv').attachment(`bank_reconciliation_${s.month}.csv`).send(toCsv(brsCsvRows(s), BRS_CSV_COLUMNS));
+}));
+r.get('/export/bank_reconciliation.json', wrap(async (req, res) => {
+  const s = await Q.getBrs(await runOf(req), monthParam(req));
+  res.attachment(`bank_reconciliation_${s.month}.json`).json(s);
 }));
 
 export default r;

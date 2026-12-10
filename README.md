@@ -61,7 +61,11 @@ output/
   by_month/2026-07/...          the three files for each month on its own
   all_months/...                every link and exception; links_with_rules.csv adds the rule id and amount applied
   data_quality.json             parsing issues found and links made per pass
+  bank_reconciliation.json      bonus: bank reconciliation statement for every month
+  bank_reconciliation.csv       bonus: the same for the scored month, as a flat list (also in by_month/)
 ```
+
+The three scored files are unchanged by the bank reconciliation; if it ever fails, they are still written.
 
 Month filtering follows the README of the data pack: SAP→Tally links belong to the month of the voucher; Tally→bank links belong to a month if the voucher or the bank line is dated in it; an exception belongs to the month of its record.
 
@@ -85,6 +89,8 @@ Base URL `http://localhost:4000/api`. Every read uses the latest successful run 
 | `GET /data-quality` | Latest import counts, parsing issues, ledgers with no SAP party, links per pass |
 | `GET /runs`, `GET /runs/latest`, `POST /runs` | Run history; `POST` re-imports `data/` (or `{"input_dir": "..."}`) and reconciles. Needs header `x-api-key` when `RUN_API_KEY` is set; limited to 10 per 10 minutes per IP |
 | `GET /export/matches.csv?month=`, `/export/exceptions.csv?month=`, `/export/mis_summary.json` | The scored files, generated from the database |
+| `GET /brs?month=` | Bank reconciliation statement: book balance, reconciling items, bank balance and the check line (latest month by default) |
+| `GET /export/bank_reconciliation.csv?month=`, `/export/bank_reconciliation.json?month=` | The statement as a download |
 
 The dashboard and the files cannot drift apart: the files and the database are both written from the same engine result, and the exports regenerate the files from the database. Scoring the API exports for July also gives 100%.
 
@@ -127,6 +133,23 @@ Amounts are held as integer paise, so comparisons are exact. Matching runs in pa
 ## 5. MIS figures
 
 As defined in the brief. "Fully received / paid" = cash from Tally vouchers dated on or before month end covers gross − TDS (±₹1). Part-paid invoices count at full gross. `top_5_vendors` groups by SAP vendor ID and shows the SAP name, ties broken by name. `unreconciled_*` counts bank lines of the month with no confirmed (non-review) link to a voucher dated by month end; amounts are absolute.
+
+### Bank reconciliation statement (bonus)
+
+`src/mis/brs.js`, for each month end:
+
+* **Book balance** = Tally opening balance + receipts − payments dated up to month end.
+* **Bank balance** = bank opening balance + credits − debits dated up to month end (cross-checked against the statement's running balance and `closing_bank_balance`).
+* **Reconciling items**, from the Tally↔bank links. Linked records form groups; for each group:
+  * *In books, not yet in bank*: the voucher is dated by month end but the bank line comes after it, or there is no bank line (including duplicate entries in the books).
+  * *In bank, not yet in books*: a bank line with no voucher (e.g. an unbooked charge), or one booked in Tally after month end.
+  * *Amount difference*: both sides are in by month end but do not add up (fee shortfalls, a voucher on the wrong side).
+  A group with parts on both sides of month end is split into its timing part and its true amount difference.
+* **Check line**: book balance + items − bank balance. The split is exact, so this is 0 for July–September; anything left would be shown as "unexplained", never hidden.
+
+Opening balances come from `opening_balances.json`, stored in the `opening_balances` table on every run (rewritten only when the file changes). Without the file, the bank opening is worked out from the first statement line's running balance and the Tally opening is assumed equal to it; the statement says so in `warnings`.
+
+Uncorrected differences carry forward: a July duplicate still appears in the September statement until someone reverses it in Tally.
 
 ## 6. Assumptions and decisions
 

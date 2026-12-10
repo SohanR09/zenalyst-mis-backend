@@ -138,6 +138,7 @@ export async function ingest(client, data, { mode = 'replace' } = {}) {
     await deact('vouchers', 'voucher_no', validVouchers.map((x) => x.id), 'tally');
     await deact('bank_lines', 'txn_id', validBank.map((x) => x.id), 'bank');
   }
+  report.opening = await upsertOpening(client, data);
   for (const source of ['sap', 'tally', 'bank']) {
     const r = report[source];
     await client.query('UPDATE import_batches SET inserted=$1, updated=$2, unchanged=$3 WHERE id=$4', [r.inserted, r.updated, r.unchanged, r.batchId]);
@@ -145,15 +146,39 @@ export async function ingest(client, data, { mode = 'replace' } = {}) {
   return report;
 }
 
+/** opening_balances.json -> one row keyed on as_of; rewritten only when its content changed. */
+async function upsertOpening(client, data) {
+  const o = data.opening;
+  if (!o?.asOf || o.bank == null || o.tally == null) return { status: 'missing (statement will use the first bank line)' };
+  const hash = rowHash({ as_of: o.asOf, bank: o.bank, tally: o.tally });
+  const res = await client.query(
+    `INSERT INTO opening_balances (as_of, tally_opening, bank_opening, file_name, row_hash) VALUES ($1,$2,$3,$4,$5)
+     ON CONFLICT (as_of) DO UPDATE SET tally_opening = EXCLUDED.tally_opening, bank_opening = EXCLUDED.bank_opening,
+       file_name = EXCLUDED.file_name, row_hash = EXCLUDED.row_hash, loaded_at = now()
+     WHERE opening_balances.row_hash IS DISTINCT FROM EXCLUDED.row_hash
+     RETURNING (xmax = 0) AS inserted`,
+    [o.asOf, paiseToRupees(o.tally), paiseToRupees(o.bank), path.basename(data.files.openingBalances ?? 'opening_balances.json'), hash],
+  );
+  return { status: res.rows.length ? (res.rows[0].inserted ? 'new' : 'changed') : 'unchanged', as_of: o.asOf };
+}
+
+/** The latest opening balances in paise, or nulls when none were ever loaded. */
+export async function loadOpening(client) {
+  const { rows: [r] } = await client.query('SELECT as_of, tally_opening, bank_opening FROM opening_balances ORDER BY as_of DESC LIMIT 1');
+  if (!r) return { asOf: null, bank: null, tally: null };
+  return { asOf: r.as_of, bank: toPaise(r.bank_opening), tally: toPaise(r.tally_opening) };
+}
+
 const toPaise = (v) => (v == null ? null : Math.round(Number(v) * 100));
 
 /** Read the active clean records back in the shape the engine expects. The engine runs on what is in the database. */
 export async function loadActiveRecords(client) {
-  const [inv, vch, bank] = await Promise.all([
+  const [inv, vch, bank, opening] = await Promise.all([
     client.query(`SELECT i.*, COALESCE(i.party_name, p.name) AS pname FROM invoices i LEFT JOIN parties p USING (party_code)
                   WHERE i.is_active ORDER BY i.source_seq`),
     client.query('SELECT * FROM vouchers WHERE is_active ORDER BY source_seq'),
     client.query('SELECT * FROM bank_lines WHERE is_active ORDER BY source_seq'),
+    loadOpening(client),
   ]);
   return {
     invoices: inv.rows.map((r) => ({
@@ -169,5 +194,6 @@ export async function loadActiveRecords(client) {
       source: 'bank', id: r.txn_id, txnId: r.txn_id, date: r.txn_date, valueDate: r.value_date, description: r.description,
       refNo: r.ref_no, direction: r.direction, amount: toPaise(r.amount), balance: toPaise(r.balance), seq: r.source_seq,
     })),
+    opening,
   };
 }

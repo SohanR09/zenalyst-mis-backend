@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { loadInputFolder } from './ingest/loadCsv.js';
 import { reconcile } from './recon/engine.js';
 import { computeMis } from './mis/compute.js';
+import { computeBrsAll, brsCsvRows, BRS_CSV_COLUMNS } from './mis/brs.js';
 import { buildMatchRows, buildExceptionRows, matchesForMonth, exceptionsForMonth, monthsInData } from './output/results.js';
 import { writeOutputFolder, toCsv } from './output/writers.js';
 
@@ -14,7 +15,14 @@ export function runEngine(data) {
   const mis = computeMis(ctx, months);
   const matchRows = buildMatchRows(ctx);
   const exceptionRows = buildExceptionRows(ctx);
-  return { ctx, months, mis, matchRows, exceptionRows };
+  // The bank reconciliation is extra: if it fails, the three scored files are still produced.
+  let brs = null;
+  try {
+    brs = computeBrsAll(ctx, months, data.opening);
+  } catch (err) {
+    ctx.log.push({ pass: 'BRS', error: err.message });
+  }
+  return { ctx, months, mis, matchRows, exceptionRows, brs };
 }
 
 /**
@@ -23,9 +31,11 @@ export function runEngine(data) {
  *  <output>/mis_summary.json             -> every month, keyed "YYYY-MM"
  *  <output>/by_month/<YYYY-MM>/...       -> the same three files for each month on its own
  *  <output>/all_months/...               -> every link and exception across the whole period
+ *  <output>/bank_reconciliation.json      -> bank reconciliation statement for every month (bonus)
+ *  <output>/bank_reconciliation.csv       -> the same for the scored month, as a flat list
  */
 export function writeOutputs(outputDir, result, { month } = {}) {
-  const { months, mis, matchRows, exceptionRows } = result;
+  const { months, mis, matchRows, exceptionRows, brs } = result;
   const target = month ?? months[months.length - 1];
   if (!months.includes(target)) throw new Error(`Month ${target} is not in the data (have ${months.join(', ')})`);
   writeOutputFolder(outputDir, {
@@ -39,11 +49,18 @@ export function writeOutputs(outputDir, result, { month } = {}) {
       exceptions: exceptionsForMonth(exceptionRows, m),
       mis: { [m]: mis[m] },
     });
+    if (brs?.[m]) writeBrs(path.join(outputDir, 'by_month', m), { [m]: brs[m] }, brs[m]);
   }
+  if (brs) writeBrs(outputDir, brs, brs[target]);
   writeOutputFolder(path.join(outputDir, 'all_months'), { matches: matchRows, exceptions: exceptionRows, mis });
   fs.writeFileSync(path.join(outputDir, 'all_months', 'links_with_rules.csv'),
     toCsv(matchRows, ['match_id', 'left_source', 'left_id', 'right_source', 'right_id', 'match_type', 'confidence', 'rule', 'reason', 'amount']));
   return target;
+}
+
+function writeBrs(dir, all, one) {
+  fs.writeFileSync(path.join(dir, 'bank_reconciliation.json'), `${JSON.stringify(all, null, 2)}\n`);
+  if (one) fs.writeFileSync(path.join(dir, 'bank_reconciliation.csv'), toCsv(brsCsvRows(one), BRS_CSV_COLUMNS));
 }
 
 export function loadAndRun(inputDir) {
@@ -101,6 +118,7 @@ async function persistAndReconcile(data, { inputDir, mode, reset, log }) {
     const r = report[s];
     log(`  ${s.padEnd(5)} raw: ${r.inserted} new, ${r.updated} changed, ${r.unchanged} unchanged${r.deactivated ? `, ${r.deactivated} no longer in file (deactivated)` : ''}`);
   }
+  log(`  opening balances: ${report.opening.status}`);
   const records = await loadActiveRecords(getPool());
   const result = runEngine(records);
   const runId = await withTransaction(async (client) => {

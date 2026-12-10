@@ -1,0 +1,320 @@
+{
+  "2026-09": {
+    "month": "2026-09",
+    "as_of": "2026-09-30",
+    "status": "ok",
+    "opening": {
+      "as_of": "2026-07-01",
+      "tally": 36450000,
+      "bank": 36450000,
+      "source": "file"
+    },
+    "book_balance": 30099263.64,
+    "bank_balance": 29922507.4,
+    "statement_balance": 29922507.4,
+    "difference": -176756.24,
+    "items_total": -176756.24,
+    "unexplained": 0,
+    "check_ok": true,
+    "groups": [
+      {
+        "category": "books_not_bank",
+        "label": "In books, not yet in bank",
+        "count": 8,
+        "total": 88.08,
+        "add": 604948.84,
+        "less": 604860.76
+      },
+      {
+        "category": "bank_not_books",
+        "label": "In bank, not yet in books",
+        "count": 2,
+        "total": -708,
+        "add": 0,
+        "less": 708
+      },
+      {
+        "category": "amount_difference",
+        "label": "Amount differs between books and bank",
+        "count": 7,
+        "total": -176136.32,
+        "add": 18,
+        "less": 176154.32
+      }
+    ],
+    "items": [
+      {
+        "voucher_ids": [
+          "PMT-1841"
+        ],
+        "bank_ids": [],
+        "exception_type": "duplicate",
+        "review": false,
+        "category": "books_not_bank",
+        "kind": "not_matched",
+        "date": "2026-07-07",
+        "cleared_on": null,
+        "adjustment": 74912.95,
+        "description": "Navaratna Steel Mills · Being payment to Navaratna Steel Mills against bill no NSRM/697/26-27",
+        "note": "Duplicate entry in the books"
+      },
+      {
+        "voucher_ids": [
+          "PMT-2043"
+        ],
+        "bank_ids": [],
+        "exception_type": "duplicate",
+        "review": false,
+        "category": "books_not_bank",
+        "kind": "not_matched",
+        "date": "2026-08-08",
+        "cleared_on": null,
+        "adjustment": 63686.32,
+        "description": "Vijayanagar Steel · Being payment to Vijayanagar Steel against bill no VST/730/26-27",
+        "note": "Duplicate entry in the books"
+      },
+      {
+        "voucher_ids": [
+          "PMT-2325"
+        ],
+        "bank_ids": [],
+        "exception_type": "duplicate",
+        "review": false,
+        "category": "books_not_bank",
+        "kind": "not_matched",
+        "date": "2026-09-18",
+        "cleared_on": null,
+        "adjustment": 68231.28,
+        "description": "Tumkur Transit Mixers · Being payment to Tumkur Transit Mixers",
+        "note": "Duplicate entry in the books"
+      },
+      {
+        "voucher_ids": [
+          "PMT-2361"
+        ],
+        "bank_ids": [],
+        "exception_type": "duplicate",
+        "review": false,
+        "category": "books_not_bank",
+        "kind": "not_matched",
+        "date": "2026-09-23",
+        "cleared_on": null,
+        "adjustment": 56168.05,
+        "description": "Shree Cranes · Being payment to Shree Cranes against bill no SCH/528/26-27",
+        "note": "Duplicate entry in the books"
+      },
+      {
+        "voucher_ids": [
+          "PMT-2383"
+        ],
+        "bank_ids": [],
+        "exception_type": "unmatched",
+        "review": false,
+        "category": "books_not_bank",
+        "kind": "not_matched",
+        "date": "2026-09-28",
+        "cleared_on": null,
+        "adjustment": 135946.12,
+        "description": "Vijayanagar Steel · Being payment to Vijayanagar Steel against bill no VST/846/26-27 vide chq no 000372",
+        "note": "Recorded in the books; no bank line for it yet"
+      },
+      {
+        "voucher_ids": [
+          "PMT-2399"
+        ],
+        "bank_ids": [],
+        "exception_type": "unmatched",
+        "review": false,
+        "category": "books_not_bank",
+        "kind": "not_matched",
+        "date": "2026-09-29",
+        "cleared_on": null,
+        "adjustment": 60165.22,
+        "description": "Balaji Cements (Sri) · Being payment to Balaji Cements (Sri) against bill no SBC/1042/26-27 vide chq no 000370",
+        "note": "Recorded in the books; no bank line for it yet"
+      },
+      {
+        "voucher_ids": [
+          "RCT-0578"
+        ],
+        "bank_ids": [],
+        "exception_type": "unmatched",
+        "review": false,
+        "category": "books_not_bank",
+        "kind": "not_matched",
+        "date": "2026-09-30",
+        "cleared_on": null,
+        "adjustment": -604860.76,
+        "description": "Narmada Comm. Spaces · Recd from Narmada Comm. Spaces against Inv 2304, TDS deducted",
+        "note": "Recorded in the books; no bank line for it yet"
+      },
+      {
+        "voucher_ids": [
+          "PMT-2401"
+        ],
+        "bank_ids": [],
+        "exception_type": "unmatched",
+        "review": false,
+        "category": "books_not_bank",
+        "kind": "not_matched",
+        "date": "2026-09-30",
+        "cleared_on": null,
+        "adjustment": 145838.9,
+        "description": "Navaratna Steel Mills · Being payment to Navaratna Steel Mills against bill no NSRM/768/26-27 vide chq no 000371",
+        "note": "Recorded in the books; no bank line for it yet"
+      },
+      {
+        "voucher_ids": [],
+        "bank_ids": [
+          "T26071700170"
+        ],
+        "exception_type": "unmatched",
+        "review": false,
+        "category": "bank_not_books",
+        "kind": "not_matched",
+        "date": "2026-07-17",
+        "cleared_on": null,
+        "adjustment": -590,
+        "description": "ECS RTN CHGS INCL GST 17JUL26",
+        "note": "On the bank statement; not recorded in Tally"
+      },
+      {
+        "voucher_ids": [],
+        "bank_ids": [
+          "T26081200447"
+        ],
+        "exception_type": "unmatched",
+        "review": false,
+        "category": "bank_not_books",
+        "kind": "not_matched",
+        "date": "2026-08-12",
+        "cleared_on": null,
+        "adjustment": -118,
+        "description": "CHQ BOOK ISSUE CHGS 50 LVS",
+        "note": "On the bank statement; not recorded in Tally"
+      },
+      {
+        "voucher_ids": [
+          "RCT-0424"
+        ],
+        "bank_ids": [
+          "T26071300102"
+        ],
+        "exception_type": "amount_mismatch",
+        "review": false,
+        "category": "amount_difference",
+        "kind": "amount",
+        "date": "2026-07-13",
+        "cleared_on": null,
+        "adjustment": -23.6,
+        "description": "Malabar Coast Properties · Recd from Malabar Coast Properties against Inv 2118 (part payment), TDS deducted",
+        "note": "Books ₹2,92,500.00 vs bank ₹2,92,476.40"
+      },
+      {
+        "voucher_ids": [
+          "PMT-1888"
+        ],
+        "bank_ids": [
+          "T26071700152"
+        ],
+        "exception_type": "amount_mismatch",
+        "review": false,
+        "category": "amount_difference",
+        "kind": "amount",
+        "date": "2026-07-17",
+        "cleared_on": null,
+        "adjustment": 18,
+        "description": "Deccan Paints · Being payment to Deccan Paints against bill no DPC/426/26-27",
+        "note": "Books ₹1,05,686.66 vs bank ₹1,05,668.66"
+      },
+      {
+        "voucher_ids": [
+          "RCT-0433"
+        ],
+        "bank_ids": [
+          "T26072000172"
+        ],
+        "exception_type": "amount_mismatch",
+        "review": false,
+        "category": "amount_difference",
+        "kind": "amount",
+        "date": "2026-07-20",
+        "cleared_on": null,
+        "adjustment": -17.7,
+        "description": "Tungabhadra Builders · Recd from Tungabhadra Builders against Inv 3105, TDS deducted",
+        "note": "Books ₹4,50,716.82 vs bank ₹4,50,699.12"
+      },
+      {
+        "voucher_ids": [
+          "RCT-0484",
+          "RCT-0485"
+        ],
+        "bank_ids": [
+          "T26081700479"
+        ],
+        "exception_type": "amount_mismatch",
+        "review": false,
+        "category": "amount_difference",
+        "kind": "amount",
+        "date": "2026-08-17",
+        "cleared_on": null,
+        "adjustment": -11.8,
+        "description": "Godavari Township LLP · Recd from Godavari Township LLP",
+        "note": "Books ₹5,15,650.86 vs bank ₹5,15,639.06"
+      },
+      {
+        "voucher_ids": [
+          "RCT-0497"
+        ],
+        "bank_ids": [
+          "T26082100562"
+        ],
+        "exception_type": "needs_review",
+        "review": false,
+        "category": "amount_difference",
+        "kind": "amount",
+        "date": "2026-08-20",
+        "cleared_on": null,
+        "adjustment": -176042.22,
+        "description": "Safesite Security · Being payment to Safesite Security",
+        "note": "Wrong side: receipt of ₹88,021.11 in books, debit of ₹88,021.11 at the bank"
+      },
+      {
+        "voucher_ids": [
+          "RCT-0530"
+        ],
+        "bank_ids": [
+          "T26090500722"
+        ],
+        "exception_type": "amount_mismatch",
+        "review": false,
+        "category": "amount_difference",
+        "kind": "amount",
+        "date": "2026-09-05",
+        "cleared_on": null,
+        "adjustment": -29.5,
+        "description": "Tungabhadra Builders · Recd from Tungabhadra Builders against Inv 2169, TDS deducted",
+        "note": "Books ₹23,32,399.02 vs bank ₹23,32,369.52"
+      },
+      {
+        "voucher_ids": [
+          "RCT-0542",
+          "RCT-0543"
+        ],
+        "bank_ids": [
+          "T26091400789"
+        ],
+        "exception_type": "amount_mismatch",
+        "review": false,
+        "category": "amount_difference",
+        "kind": "amount",
+        "date": "2026-09-14",
+        "cleared_on": null,
+        "adjustment": -29.5,
+        "description": "Malabar Coast Properties · Recd from Malabar Coast Properties against Inv 3259",
+        "note": "Books ₹11,31,252.06 vs bank ₹11,31,222.56"
+      }
+    ],
+    "warnings": []
+  }
+}

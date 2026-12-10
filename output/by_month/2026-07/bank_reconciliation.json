@@ -1,0 +1,164 @@
+{
+  "2026-07": {
+    "month": "2026-07",
+    "as_of": "2026-07-31",
+    "status": "ok",
+    "opening": {
+      "as_of": "2026-07-01",
+      "tally": 36450000,
+      "bank": 36450000,
+      "source": "file"
+    },
+    "book_balance": 17468697.68,
+    "bank_balance": 16845922.39,
+    "statement_balance": 16845922.39,
+    "difference": -622775.29,
+    "items_total": -622775.29,
+    "unexplained": 0,
+    "check_ok": true,
+    "groups": [
+      {
+        "category": "books_not_bank",
+        "label": "In books, not yet in bank",
+        "count": 3,
+        "total": -622161.99,
+        "add": 267135.49,
+        "less": 889297.48
+      },
+      {
+        "category": "bank_not_books",
+        "label": "In bank, not yet in books",
+        "count": 1,
+        "total": -590,
+        "add": 0,
+        "less": 590
+      },
+      {
+        "category": "amount_difference",
+        "label": "Amount differs between books and bank",
+        "count": 3,
+        "total": -23.3,
+        "add": 18,
+        "less": 41.3
+      }
+    ],
+    "items": [
+      {
+        "voucher_ids": [
+          "PMT-1841"
+        ],
+        "bank_ids": [],
+        "exception_type": "duplicate",
+        "review": false,
+        "category": "books_not_bank",
+        "kind": "not_matched",
+        "date": "2026-07-07",
+        "cleared_on": null,
+        "adjustment": 74912.95,
+        "description": "Navaratna Steel Mills · Being payment to Navaratna Steel Mills against bill no NSRM/697/26-27",
+        "note": "Duplicate entry in the books"
+      },
+      {
+        "voucher_ids": [
+          "RCT-0458"
+        ],
+        "bank_ids": [
+          "T26080100332"
+        ],
+        "exception_type": null,
+        "review": false,
+        "category": "books_not_bank",
+        "kind": "timing",
+        "date": "2026-07-31",
+        "cleared_on": "2026-08-01",
+        "adjustment": -889297.48,
+        "description": "Brahmaputra Warehousing · Recd from Brahmaputra Warehousing against Inv 2147, TDS deducted",
+        "note": "Receipt recorded in books, credited by the bank after month end"
+      },
+      {
+        "voucher_ids": [
+          "PMT-1988"
+        ],
+        "bank_ids": [
+          "T26080600382"
+        ],
+        "exception_type": null,
+        "review": false,
+        "category": "books_not_bank",
+        "kind": "timing",
+        "date": "2026-07-31",
+        "cleared_on": "2026-08-06",
+        "adjustment": 192222.54,
+        "description": "Ravi Kumar (Labour) · Being payment to Ravi Kumar (Labour) vide chq no 000348",
+        "note": "Payment recorded in books, cleared by the bank after month end"
+      },
+      {
+        "voucher_ids": [],
+        "bank_ids": [
+          "T26071700170"
+        ],
+        "exception_type": "unmatched",
+        "review": false,
+        "category": "bank_not_books",
+        "kind": "not_matched",
+        "date": "2026-07-17",
+        "cleared_on": null,
+        "adjustment": -590,
+        "description": "ECS RTN CHGS INCL GST 17JUL26",
+        "note": "On the bank statement; not recorded in Tally"
+      },
+      {
+        "voucher_ids": [
+          "RCT-0424"
+        ],
+        "bank_ids": [
+          "T26071300102"
+        ],
+        "exception_type": "amount_mismatch",
+        "review": false,
+        "category": "amount_difference",
+        "kind": "amount",
+        "date": "2026-07-13",
+        "cleared_on": null,
+        "adjustment": -23.6,
+        "description": "Malabar Coast Properties · Recd from Malabar Coast Properties against Inv 2118 (part payment), TDS deducted",
+        "note": "Books ₹2,92,500.00 vs bank ₹2,92,476.40"
+      },
+      {
+        "voucher_ids": [
+          "PMT-1888"
+        ],
+        "bank_ids": [
+          "T26071700152"
+        ],
+        "exception_type": "amount_mismatch",
+        "review": false,
+        "category": "amount_difference",
+        "kind": "amount",
+        "date": "2026-07-17",
+        "cleared_on": null,
+        "adjustment": 18,
+        "description": "Deccan Paints · Being payment to Deccan Paints against bill no DPC/426/26-27",
+        "note": "Books ₹1,05,686.66 vs bank ₹1,05,668.66"
+      },
+      {
+        "voucher_ids": [
+          "RCT-0433"
+        ],
+        "bank_ids": [
+          "T26072000172"
+        ],
+        "exception_type": "amount_mismatch",
+        "review": false,
+        "category": "amount_difference",
+        "kind": "amount",
+        "date": "2026-07-20",
+        "cleared_on": null,
+        "adjustment": -17.7,
+        "description": "Tungabhadra Builders · Recd from Tungabhadra Builders against Inv 3105, TDS deducted",
+        "note": "Books ₹4,50,716.82 vs bank ₹4,50,699.12"
+      }
+    ],
+    "warnings": []
+  }
+}

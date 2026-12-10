@@ -334,3 +334,34 @@ export async function dashboard(runId, month) {
     matches,
   };
 }
+
+/**
+ * Bank reconciliation statement for one month (latest month by default), built from the run's
+ * Tally <-> bank links and the clean vouchers and bank lines. Four reads, no per-row queries.
+ */
+export async function getBrs(runId, month) {
+  const { buildBrs } = await import('../mis/brs.js');
+  const { loadOpening } = await import('./ingestRepo.js');
+  const months = await getMonths(runId);
+  const m = month ?? months[months.length - 1];
+  if (!months.includes(m)) throw new NotFound(`No data for ${m}. Available: ${months.join(', ')}`);
+  const toPaise = (v) => (v == null ? null : Math.round(Number(v) * 100));
+  const [vch, bank, links, exc, opening] = await Promise.all([
+    q('SELECT voucher_no, voucher_date, direction, amount, voucher_type, party_ledger, narration, source_seq FROM vouchers WHERE is_active'),
+    q('SELECT txn_id, txn_date, direction, amount, description, balance, source_seq FROM bank_lines WHERE is_active'),
+    q("SELECT left_id, right_id, match_type FROM match_links WHERE run_id = $1 AND left_source = 'tally'", [runId]),
+    q("SELECT source, record_id, exception_type FROM exceptions WHERE run_id = $1 AND source IN ('tally','bank')", [runId]),
+    loadOpening(getPool()),
+  ]);
+  const statement = buildBrs({
+    month: m,
+    vouchers: vch.rows.map((r) => ({ id: r.voucher_no, date: r.voucher_date, direction: r.direction, amount: toPaise(r.amount),
+      type: r.voucher_type, ledger: r.party_ledger, narration: r.narration ?? '', seq: r.source_seq })),
+    bankLines: bank.rows.map((r) => ({ id: r.txn_id, date: r.txn_date, direction: r.direction, amount: toPaise(r.amount),
+      description: r.description, balance: toPaise(r.balance), seq: r.source_seq })),
+    links: links.rows.map((r) => ({ voucherId: r.left_id, bankId: r.right_id, review: r.match_type === 'review' })),
+    exceptions: new Map(exc.rows.map((r) => [`${r.source}:${r.record_id}`, r.exception_type])),
+    opening,
+  });
+  return { run_id: runId, months, ...statement };
+}

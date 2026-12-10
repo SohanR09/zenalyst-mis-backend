@@ -1,0 +1,21 @@
+category,kind,date,cleared_on,voucher_ids,bank_ids,description,note,exception_type,adjustment
+book_balance,,2026-09-30,,,,Balance as per books (Tally),,,30099263.64
+books_not_bank,not_matched,2026-07-07,,PMT-1841,,Navaratna Steel Mills · Being payment to Navaratna Steel Mills against bill no NSRM/697/26-27,Duplicate entry in the books,duplicate,74912.95
+books_not_bank,not_matched,2026-08-08,,PMT-2043,,Vijayanagar Steel · Being payment to Vijayanagar Steel against bill no VST/730/26-27,Duplicate entry in the books,duplicate,63686.32
+books_not_bank,not_matched,2026-09-18,,PMT-2325,,Tumkur Transit Mixers · Being payment to Tumkur Transit Mixers,Duplicate entry in the books,duplicate,68231.28
+books_not_bank,not_matched,2026-09-23,,PMT-2361,,Shree Cranes · Being payment to Shree Cranes against bill no SCH/528/26-27,Duplicate entry in the books,duplicate,56168.05
+books_not_bank,not_matched,2026-09-28,,PMT-2383,,Vijayanagar Steel · Being payment to Vijayanagar Steel against bill no VST/846/26-27 vide chq no 000372,Recorded in the books; no bank line for it yet,unmatched,135946.12
+books_not_bank,not_matched,2026-09-29,,PMT-2399,,Balaji Cements (Sri) · Being payment to Balaji Cements (Sri) against bill no SBC/1042/26-27 vide chq no 000370,Recorded in the books; no bank line for it yet,unmatched,60165.22
+books_not_bank,not_matched,2026-09-30,,RCT-0578,,"Narmada Comm. Spaces · Recd from Narmada Comm. Spaces against Inv 2304, TDS deducted",Recorded in the books; no bank line for it yet,unmatched,-604860.76
+books_not_bank,not_matched,2026-09-30,,PMT-2401,,Navaratna Steel Mills · Being payment to Navaratna Steel Mills against bill no NSRM/768/26-27 vide chq no 000371,Recorded in the books; no bank line for it yet,unmatched,145838.90
+bank_not_books,not_matched,2026-07-17,,,T26071700170,ECS RTN CHGS INCL GST 17JUL26,On the bank statement; not recorded in Tally,unmatched,-590.00
+bank_not_books,not_matched,2026-08-12,,,T26081200447,CHQ BOOK ISSUE CHGS 50 LVS,On the bank statement; not recorded in Tally,unmatched,-118.00
+amount_difference,amount,2026-07-13,,RCT-0424,T26071300102,"Malabar Coast Properties · Recd from Malabar Coast Properties against Inv 2118 (part payment), TDS deducted","Books ₹2,92,500.00 vs bank ₹2,92,476.40",amount_mismatch,-23.60
+amount_difference,amount,2026-07-17,,PMT-1888,T26071700152,Deccan Paints · Being payment to Deccan Paints against bill no DPC/426/26-27,"Books ₹1,05,686.66 vs bank ₹1,05,668.66",amount_mismatch,18.00
+amount_difference,amount,2026-07-20,,RCT-0433,T26072000172,"Tungabhadra Builders · Recd from Tungabhadra Builders against Inv 3105, TDS deducted","Books ₹4,50,716.82 vs bank ₹4,50,699.12",amount_mismatch,-17.70
+amount_difference,amount,2026-08-17,,RCT-0484 RCT-0485,T26081700479,Godavari Township LLP · Recd from Godavari Township LLP,"Books ₹5,15,650.86 vs bank ₹5,15,639.06",amount_mismatch,-11.80
+amount_difference,amount,2026-08-20,,RCT-0497,T26082100562,Safesite Security · Being payment to Safesite Security,"Wrong side: receipt of ₹88,021.11 in books, debit of ₹88,021.11 at the bank",needs_review,-176042.22
+amount_difference,amount,2026-09-05,,RCT-0530,T26090500722,"Tungabhadra Builders · Recd from Tungabhadra Builders against Inv 2169, TDS deducted","Books ₹23,32,399.02 vs bank ₹23,32,369.52",amount_mismatch,-29.50
+amount_difference,amount,2026-09-14,,RCT-0542 RCT-0543,T26091400789,Malabar Coast Properties · Recd from Malabar Coast Properties against Inv 3259,"Books ₹11,31,252.06 vs bank ₹11,31,222.56",amount_mismatch,-29.50
+bank_balance,,2026-09-30,,,,Balance as per bank statement,,,29922507.40
+unexplained,,,,,,Difference fully explained,,,0.00

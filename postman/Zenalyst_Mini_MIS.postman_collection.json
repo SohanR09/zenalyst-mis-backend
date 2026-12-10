@@ -1135,6 +1135,152 @@
           ]
         }
       ]
+    },
+    {
+      "name": "7. Bank reconciliation (bonus)",
+      "description": "Bank reconciliation statement built from the run's Tally <-> bank links and the opening balances.",
+      "item": [
+        {
+          "name": "BRS for July",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "Bank reconciliation statement: book balance -> reconciling items -> bank balance, for one month.",
+            "url": {
+              "raw": "{{baseUrl}}/brs?month=2026-07",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "brs"
+              ],
+              "query": [
+                {
+                  "key": "month",
+                  "value": "2026-07"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 2xx\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "const s = pm.response.json();",
+                  "pm.test(\"statement ties out (nothing unexplained)\", () => { pm.expect(s.status).to.eql(\"ok\"); pm.expect(s.check_ok).to.eql(true); pm.expect(s.unexplained).to.eql(0); });",
+                  "pm.test(\"book balance + items = bank balance\", () => pm.expect(Math.round((s.book_balance + s.items_total) * 100)).to.eql(Math.round(s.bank_balance * 100)));",
+                  "pm.test(\"three item groups\", () => pm.expect(s.groups.map(g => g.category)).to.eql([\"books_not_bank\", \"bank_not_books\", \"amount_difference\"]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "BRS for the latest month",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/brs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "brs"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 2xx\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "const s = pm.response.json();",
+                  "pm.test(\"defaults to the latest month\", () => pm.expect(s.month).to.eql(s.months[s.months.length - 1]));",
+                  "pm.test(\"every item names its records\", () => s.items.forEach(i => pm.expect(i.voucher_ids.length + i.bank_ids.length).to.be.above(0)));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Export bank_reconciliation.csv",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/export/bank_reconciliation.csv?month=2026-07",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "export",
+                "bank_reconciliation.csv"
+              ],
+              "query": [
+                {
+                  "key": "month",
+                  "value": "2026-07"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 2xx\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test(\"is a CSV attachment\", () => pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.include(\"bank_reconciliation_2026-07.csv\"));",
+                  "pm.test(\"starts with the book balance and ends with the check line\", () => { const lines = pm.response.text().trim().split(\"\\n\"); pm.expect(lines[1]).to.include(\"book_balance\"); pm.expect(lines[lines.length - 1]).to.include(\"unexplained\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "BRS with a bad month (400)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/brs?month=2026-13",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "brs"
+              ],
+              "query": [
+                {
+                  "key": "month",
+                  "value": "2026-13"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 with a reason\", () => { pm.expect(pm.response.code).to.eql(400); pm.expect(pm.response.json().error).to.include(\"month\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

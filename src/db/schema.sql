@@ -18,6 +18,17 @@ CREATE TABLE IF NOT EXISTS import_batches (
   imported_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Opening balance of the bank account in Tally and at the bank (opening_balances.json).
+-- The starting point of the bank reconciliation statement. Upserted on as_of, rewritten only when the file changes.
+CREATE TABLE IF NOT EXISTS opening_balances (
+  as_of          DATE PRIMARY KEY,
+  tally_opening  NUMERIC(16,2) NOT NULL,
+  bank_opening   NUMERIC(16,2) NOT NULL,
+  file_name      TEXT NOT NULL,
+  row_hash       TEXT NOT NULL,
+  loaded_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- ---------- 1. raw layer ----------
 CREATE TABLE IF NOT EXISTS raw_sap_invoices (
   document_no        TEXT PRIMARY KEY,
