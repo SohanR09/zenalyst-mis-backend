@@ -1,6 +1,6 @@
 # Compiled rules: review before applying
 
-Rules file: rules_sample.compiled.json  ·  hash 33452214b9d8  ·  compiled file rules_sample.compiled.json (file)
+Rules file: rules_sample.compiled.json  ·  hash 64788684e0b4  ·  compiled file rules_sample.compiled.json (file)
 
 Rules apply in this order. For category and reference the first matching rule wins; every matching flag is added.
 
@@ -38,7 +38,7 @@ Rules apply in this order. For category and reference the first matching rule wi
 | F1 | high_value | amount gte 1000000 | Any record of ₹10 lakh or more. |
 | F2 | round_amount | amount multiple_of 10000 | An amount that is a whole multiple of ₹10,000. |
 | F3 | weekend | weekday in ["Saturday","Sunday"] | Dated on a Saturday or a Sunday. |
-| F4 | no_party | party_id is_empty AND (source eq "tally" AND doc_type in ["receipt","payment"] AND ledger_kind in ["trade","unknown"] OR source eq "bank" AND bank_category eq "party") | A payment or receipt with a customer or vendor whose SAP ID cannot be found. |
+| F4 | no_party | party_id is_empty AND ((source eq "tally" AND doc_type in ["receipt","payment"] AND ledger_kind in ["trade","unknown"]) OR (source eq "bank" AND bank_category eq "party")) | A payment or receipt with a customer or vendor whose SAP ID cannot be found. |
 | F5 | exception | exception_type not_empty | Anything the reconciliation flagged as an exception. |
 | F6 | overdue | source eq "sap" AND days_past_due gt 0 | An invoice that is past its due date. |
 

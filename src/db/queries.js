@@ -335,11 +335,26 @@ export async function dashboard(runId, month) {
   };
 }
 
+// A statement depends only on the run (its links, and the records and opening balances it was made
+// from), so it is built once per run and month and then served from memory: repeat requests do no
+// database reads and no work on the event loop. A new run has a new id, so it is never stale.
+const brsCache = new Map();
+const BRS_CACHE_MAX = 48;
+
 /**
  * Bank reconciliation statement for one month (latest month by default), built from the run's
  * Tally <-> bank links and the clean vouchers and bank lines. Four reads, no per-row queries.
  */
 export async function getBrs(runId, month) {
+  const cacheKey = `${runId}:${month ?? 'latest'}`;
+  if (brsCache.has(cacheKey)) return brsCache.get(cacheKey);
+  const result = await buildBrsForRun(runId, month);
+  if (brsCache.size >= BRS_CACHE_MAX) brsCache.delete(brsCache.keys().next().value);
+  brsCache.set(cacheKey, result);
+  return result;
+}
+
+async function buildBrsForRun(runId, month) {
   const { buildBrs } = await import('../mis/brs.js');
   const { loadOpening } = await import('./ingestRepo.js');
   const months = await getMonths(runId);

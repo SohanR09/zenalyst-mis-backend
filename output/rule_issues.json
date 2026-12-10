@@ -1,7 +1,7 @@
 {
   "rule_set": {
     "rulesFile": "rules_sample.compiled.json",
-    "hash": "33452214b9d8c2b912d3441759486117b7dfe2af774fc66bb06a899cc0d5154e",
+    "hash": "64788684e0b44c7d45e9f1424e24e12422125f488ba3e57bb9fa8ccaddf06637",
     "model": "file",
     "source": "compiled file rules_sample.compiled.json"
   },
@@ -26,7 +26,7 @@
       "Finance Costs": 6,
       "Interest Income": 6
     },
-    "with_reference": 1937,
+    "with_reference": 1936,
     "by_flag": {
       "overdue": 862,
       "weekend": 272,
@@ -113,7 +113,7 @@
       },
       "R2": {
         "matched": 761,
-        "used": 560
+        "used": 559
       },
       "R3": {
         "matched": 220,

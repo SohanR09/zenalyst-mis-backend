@@ -1793,7 +1793,7 @@ tally,PMT-2269,2026-09-11,V20421,out,180836.46,Professional Services,SSS/852/26-
 tally,PMT-2270,2026-09-11,V20511,out,24450.06,Logistics & Fuel,NRL/937/26-27,
 tally,PMT-2271,2026-09-11,V20514,out,805784.01,Logistics & Fuel,SDS/460/26-27,
 tally,PMT-2272,2026-09-11,V20311,out,187989.51,Equipment Hire,HEH/782/26-27,
-tally,PMT-2273,2026-09-11,V20311,out,191400.00,Equipment Hire,HEH-752,
+tally,PMT-2273,2026-09-11,V20311,out,191400.00,Equipment Hire,,
 tally,RCT-0540,2026-09-11,C10040,in,1090776.32,Revenue,INV-2309,high_value
 tally,PMT-2274,2026-09-12,V20311,out,184578.00,Equipment Hire,HEH/780/26-27,weekend
 tally,PMT-2275,2026-09-12,V20311,out,182918.50,Equipment Hire,,weekend
