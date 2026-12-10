@@ -1,0 +1,214 @@
+{
+  "version": 1,
+  "category": {
+    "rules": [
+      {
+        "id": "C1",
+        "text": "Money from customers is Income.",
+        "when": {
+          "all": [
+            {
+              "field": "party_type",
+              "op": "eq",
+              "value": "customer"
+            },
+            {
+              "field": "direction",
+              "op": "eq",
+              "value": "in"
+            }
+          ]
+        },
+        "value": {
+          "const": "Income"
+        }
+      },
+      {
+        "id": "C2",
+        "text": "Vendors whose SAP ID starts with V201 are Direct Material.",
+        "when": {
+          "field": "party_id",
+          "op": "starts_with",
+          "value": "V201"
+        },
+        "value": {
+          "const": "Direct Material"
+        }
+      },
+      {
+        "id": "C3",
+        "text": "V202 are Direct Labour.",
+        "when": {
+          "field": "party_id",
+          "op": "starts_with",
+          "value": "V202"
+        },
+        "value": {
+          "const": "Direct Labour"
+        }
+      },
+      {
+        "id": "C4",
+        "text": "V203 are Plant & Machinery.",
+        "when": {
+          "field": "party_id",
+          "op": "starts_with",
+          "value": "V203"
+        },
+        "value": {
+          "const": "Plant & Machinery"
+        }
+      },
+      {
+        "id": "C5",
+        "text": "Every other vendor is Overheads.",
+        "when": {
+          "field": "party_type",
+          "op": "eq",
+          "value": "vendor"
+        },
+        "value": {
+          "const": "Overheads"
+        },
+        "otherwise": true
+      },
+      {
+        "id": "C6",
+        "text": "Statutory payments (GST, TDS, PF, ESI) are Statutory.",
+        "when": {
+          "any": [
+            {
+              "field": "ledger_kind",
+              "op": "in",
+              "value": [
+                "gst",
+                "tax",
+                "pf_esi"
+              ]
+            },
+            {
+              "field": "bank_category",
+              "op": "in",
+              "value": [
+                "gst",
+                "tax",
+                "pf_esi"
+              ]
+            }
+          ]
+        },
+        "value": {
+          "const": "Statutory"
+        }
+      }
+    ],
+    "default": {
+      "id": "C7",
+      "text": "Everything else is Other.",
+      "value": {
+        "const": "Other"
+      }
+    }
+  },
+  "reference": {
+    "rules": [
+      {
+        "id": "R1",
+        "text": "SAP invoices: their own reference, in lower case.",
+        "when": {
+          "field": "source",
+          "op": "eq",
+          "value": "sap"
+        },
+        "value": {
+          "field": "sap_reference",
+          "transform": [
+            "lower"
+          ]
+        }
+      },
+      {
+        "id": "R2",
+        "text": "Tally vouchers and bank lines: the reconciled SAP invoice references, all of them separated by ';'.",
+        "when": {
+          "field": "source",
+          "op": "in",
+          "value": [
+            "tally",
+            "bank"
+          ]
+        },
+        "value": {
+          "field": "linked_sap_references",
+          "pick": "join",
+          "join": ";"
+        }
+      }
+    ],
+    "default": null
+  },
+  "flags": [
+    {
+      "id": "F1",
+      "flag": "big_ticket",
+      "text": "\u20b95 lakh or more.",
+      "when": {
+        "field": "amount",
+        "op": "gte",
+        "value": 500000
+      }
+    },
+    {
+      "id": "F2",
+      "flag": "month_end",
+      "text": "Dated on the last day of a month.",
+      "when": {
+        "field": "is_month_end",
+        "op": "is_true"
+      }
+    },
+    {
+      "id": "F3",
+      "flag": "cheque",
+      "text": "A bank line paid or received by cheque.",
+      "when": {
+        "all": [
+          {
+            "field": "source",
+            "op": "eq",
+            "value": "bank"
+          },
+          {
+            "field": "payment_mode",
+            "op": "eq",
+            "value": "CHQ"
+          }
+        ]
+      }
+    },
+    {
+      "id": "F4",
+      "flag": "unlinked",
+      "text": "A Tally voucher or bank line with no reconciliation link.",
+      "when": {
+        "all": [
+          {
+            "field": "source",
+            "op": "in",
+            "value": [
+              "tally",
+              "bank"
+            ]
+          },
+          {
+            "field": "link_count",
+            "op": "eq",
+            "value": 0
+          }
+        ]
+      }
+    }
+  ],
+  "ambiguities": [],
+  "unsupported": []
+}

@@ -63,6 +63,8 @@ output/
   data_quality.json             parsing issues found and links made per pass
   bank_reconciliation.json      bonus: bank reconciliation statement for every month
   bank_reconciliation.csv       bonus: the same for the scored month, as a flat list (also in by_month/)
+  standard_records.csv          bonus (with --rules): every record in the standard format
+  rules_compiled.json, rules_review.md, rule_issues.json   the rule set applied, readable, and its issues
 ```
 
 The three scored files are unchanged by the bank reconciliation; if it ever fails, they are still written.
@@ -150,6 +152,58 @@ As defined in the brief. "Fully received / paid" = cash from Tally vouchers date
 Opening balances come from `opening_balances.json`, stored in the `opening_balances` table on every run (rewritten only when the file changes). Without the file, the bank opening is worked out from the first statement line's running balance and the Tally opening is assumed equal to it; the statement says so in `warnings`.
 
 Uncorrected differences carry forward: a July duplicate still appears in the September statement until someone reverses it in Tally.
+
+## 5b. Bonus: AI rule engine (`--rules`)
+
+```bash
+run --input <folder> --output <folder> --rules <rules file>          # as in the brief
+run ... --compiled-rules rules/rules_sample.compiled.json             # apply a compiled rule set, no LLM
+run ... --rules rules/rules_sample.md --compile-only                  # compile and write rules_review.md only
+```
+
+Needs an LLM key in `.env` or the environment the first time a rules file is seen: `GEMINI_API_KEY` /
+`GOOGLE_API_KEY` (free tier is enough), or `OPENAI_API_KEY` / `LLM_API_KEY` (+ `LLM_BASE_URL` for Groq / OpenRouter).
+`LLM_MODEL` picks the model (default `gemini-3.5-flash`, or `gpt-4o-mini` for OpenAI). Without a key, or if anything in the
+rule engine fails, the run prints why and **still writes the three scored files**.
+
+**How it works** (`src/rules/`)
+
+1. **Compile once.** The rules file goes to the LLM once, with the list of fields and operators it may use, the
+   party list and a few example records. It answers with a JSON rule set (`rules_compiled.json`). It is a small
+   closed language (conditions such as `party_name contains_any [...]`, `amount gte 1000000`; values such as a
+   constant, a field, a regex extract, "the party's bill with this number"); the LLM never writes code.
+2. **Check it.** The JSON is validated (every field, operator and regex). Errors go back to the LLM for a fix (up to
+   2 times); anything still wrong stops the rule engine instead of running. `rules_review.md` shows every rule as
+   one table row, in the order it applies, with the sentence it came from: this is what a person reviews.
+3. **Cache it.** The rule set is stored by a hash of the rules text + model + prompt version (table `rule_sets`,
+   and `.rules-cache/`). The same rules never cause a second LLM call, so every run gives the same output.
+4. **Apply it in plain code.** Each SAP invoice, Tally voucher and bank line becomes one row of
+   `standard_records.csv`. The base columns come from the cleaned data and reconciliation: `party_id` from SAP, the
+   Tally ledger's party, or the bank line's linked voucher (else its name); `amount` is the gross amount for SAP.
+   For category and reference the first matching rule wins; every matching flag is added (sorted, `;`-separated).
+5. **Flag, don't guess.** `rule_issues.json` (and the end of `rules_review.md`) lists: rules the LLM found unclear
+   or contradictory and how it compiled them; rules it could not express; records matched by two rules giving
+   different values (the first is kept and the overlap reported); values that could not be worked out (a bill
+   number that fits two bills: left blank with the reason); rules that matched nothing.
+6. **Which rule produced each value:** `rule_trace` per record in the database and the API
+   (`{"category":"C2","reference":"R3","flags":{"high_value":"F1"}}`).
+
+**New data and rule changes.** Every run re-checks all records (about 0.1 s for 3,000), but a row in
+`standard_records` is only written when it is new, its result changed, or new rules produced it; records that
+disappeared are removed. Tested: loading July–August then the full data gave 889 new, 250 changed (invoices that
+became overdue, two vouchers whose exception cleared) and 1,806 unchanged; the same data again changed nothing; a
+different rules file re-processed all 2,945.
+
+**Sample rules.** The data pack had no `bonus/rules_sample.md`, so `rules/rules_sample.md` is our own, in the style
+the brief describes, with deliberate ambiguities (an "overdue" with no date, two overlapping category rules).
+`rules/rules_sample.compiled.json` is that file compiled; under it the brief's example line becomes exactly
+`bank,T26070300014,2026-07-03,V20129,out,810245.75,Materials,GPS/636/26-27,`. `rules/rules_alt.md` is a
+deliberately different rule set (categories by vendor ID range, other flags, references in lower case) to show
+nothing is hard-coded.
+
+API: `GET /rules`, `/rules/history`, `/standard-records?source=&category=&flag=&month=&search=`,
+`/standard-records/summary`, `/export/standard_records.csv`, `/export/rules_compiled.json`, `/export/rules_review.md`;
+`POST /runs` accepts `{"rules": "rules/rules_sample.md"}` or `{"compiled_rules": "..."}`.
 
 ## 6. Assumptions and decisions
 

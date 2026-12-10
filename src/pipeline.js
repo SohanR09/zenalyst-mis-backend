@@ -75,7 +75,7 @@ export function loadAndRun(inputDir) {
  * When no database is configured (or it cannot be reached and allowNoDb is set), the engine
  * runs on the parsed CSVs directly and still writes the output files.
  */
-export async function runPipeline({ inputDir, outputDir = null, month = null, mode = 'replace', useDb = true, allowNoDb = true, reset = false, log = console.log }) {
+export async function runPipeline({ inputDir, outputDir = null, month = null, mode = 'replace', useDb = true, allowNoDb = true, reset = false, rules = null, log = console.log }) {
   const started = Date.now();
   const data = loadInputFolder(inputDir);
   log(`Read ${data.invoices.length} SAP invoices, ${data.vouchers.length} Tally vouchers, ${data.bankLines.length} bank lines from ${inputDir}`);
@@ -101,7 +101,21 @@ export async function runPipeline({ inputDir, outputDir = null, month = null, mo
     scoredMonth = writeOutputs(outputDir, result, { month });
     fs.writeFileSync(path.join(outputDir, 'data_quality.json'), `${JSON.stringify({ issues: data.issues, passes: result.ctx.log }, null, 2)}\n`);
   }
-  return { result, data, runId: db?.runId ?? null, ingestReport: db?.report ?? null, scoredMonth, ms: Date.now() - started };
+
+  // Bonus rule engine: only with --rules / --compiled-rules, and only after every scored file is
+  // written. A failure here is reported but never stops the run or changes the scored files.
+  let ruleEngine = null;
+  if (rules?.rulesFile || rules?.compiledFile) {
+    try {
+      const { runRuleEngine } = await import('./rules/index.js');
+      ruleEngine = await runRuleEngine({ ctx: result.ctx, ...rules, outputDir, useDb: Boolean(db), log });
+    } catch (err) {
+      ruleEngine = { error: err.message };
+      log(`! Rule engine failed: ${err.message}`);
+      log('  matches.csv, exceptions.csv and mis_summary.json were still written.');
+    }
+  }
+  return { result, data, runId: db?.runId ?? null, ingestReport: db?.report ?? null, scoredMonth, ruleEngine, ms: Date.now() - started };
 }
 
 async function persistAndReconcile(data, { inputDir, mode, reset, log }) {

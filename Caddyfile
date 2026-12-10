@@ -19,7 +19,17 @@
 		-Server
 	}
 
-	# Backend API. A run against Neon can take ~10-20 s, so allow time.
+	# Starting a run: import + reconcile takes ~10-20 s against Neon, and compiling a new rules file with
+	# the LLM can take ~2 minutes more, so this one route gets a longer timeout.
+	handle /api/runs {
+		reverse_proxy api:4000 {
+			transport http {
+				read_timeout 300s
+			}
+		}
+	}
+
+	# Backend API.
 	handle /api/* {
 		reverse_proxy api:4000 {
 			transport http {

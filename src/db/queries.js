@@ -365,3 +365,58 @@ export async function getBrs(runId, month) {
   });
   return { run_id: runId, months, ...statement };
 }
+
+// ---------- bonus: rule engine ----------
+
+/** The rule set used most recently (or a given one), with its issues and statistics. */
+export async function getRuleSet(id = null) {
+  const { rows: [r] } = await q(
+    `SELECT id, rules_hash, rules_file, rules_text, compiled, issues, stats, model, created_at, last_applied_at
+     FROM rule_sets ${id ? 'WHERE id = $1' : 'WHERE last_applied_at IS NOT NULL ORDER BY last_applied_at DESC LIMIT 1'}`, id ? [id] : []);
+  if (!r) throw new NotFound(id ? `Rule set ${id} not found` : 'No rules applied yet. Run with --rules <file> (or POST /api/runs with {"rules": "rules/rules_sample.md"}).');
+  return r;
+}
+
+export async function listRuleSets() {
+  const { rows } = await q(`SELECT id, rules_hash, rules_file, model, created_at, last_applied_at,
+      jsonb_array_length(issues) AS issues, (SELECT count(*)::int FROM standard_records s WHERE s.rule_set_id = r.id) AS records
+    FROM rule_sets r ORDER BY COALESCE(last_applied_at, created_at) DESC`);
+  return rows;
+}
+
+export async function listStandardRecords(query) {
+  const { limit, page, offset } = pageParams(query);
+  const w = where([
+    ['source = $?', query.source],
+    ['category = $?', query.category],
+    ["(';' || flags || ';') LIKE $?", query.flag ? `%;${query.flag};%` : null],
+    ['to_char(txn_date, \'YYYY-MM\') = $?', query.month],
+    ['(source_id ILIKE $? OR reference ILIKE $? OR party_id ILIKE $?)', query.search ? `%${query.search}%` : null],
+  ]);
+  const base = `FROM standard_records WHERE true${w.sql}`;
+  const [{ rows }, { rows: [{ total }] }] = await Promise.all([
+    q(`SELECT source, source_id, to_char(txn_date, 'YYYY-MM-DD') AS txn_date, party_id, direction, amount::float AS amount,
+         category, reference, flags, rule_trace, rule_set_id
+       ${base} ORDER BY CASE source WHEN 'sap' THEN 0 WHEN 'tally' THEN 1 ELSE 2 END, txn_date, source_id LIMIT ${limit} OFFSET ${offset}`, w.params),
+    q(`SELECT count(*)::int AS total ${base}`, w.params),
+  ]);
+  return { page, limit, total, items: rows };
+}
+
+export async function standardRecordSummary() {
+  const [cat, src, flags] = await Promise.all([
+    q('SELECT COALESCE(category, \'(blank)\') AS key, count(*)::int AS n FROM standard_records GROUP BY 1 ORDER BY 2 DESC'),
+    q('SELECT source AS key, count(*)::int AS n FROM standard_records GROUP BY 1 ORDER BY 1'),
+    q("SELECT f AS key, count(*)::int AS n FROM standard_records, unnest(string_to_array(flags, ';')) AS f WHERE flags IS NOT NULL GROUP BY 1 ORDER BY 2 DESC"),
+  ]);
+  const obj = (rows) => Object.fromEntries(rows.map((r) => [r.key, r.n]));
+  return { by_category: obj(cat.rows), by_source: obj(src.rows), by_flag: obj(flags.rows) };
+}
+
+/** Every standard record, in the CSV order. */
+export async function allStandardRecords() {
+  const { rows } = await q(`SELECT source, source_id, to_char(txn_date, 'YYYY-MM-DD') AS txn_date, COALESCE(party_id, '') AS party_id, direction,
+      to_char(amount, 'FM9999999999990.00') AS amount, COALESCE(category, '') AS category, COALESCE(reference, '') AS reference, COALESCE(flags, '') AS flags
+    FROM standard_records ORDER BY CASE source WHEN 'sap' THEN 0 WHEN 'tally' THEN 1 ELSE 2 END, txn_date, source_id`);
+  return rows;
+}

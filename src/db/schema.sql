@@ -223,6 +223,44 @@ CREATE TABLE IF NOT EXISTS mis_monthly (
   PRIMARY KEY (run_id, month)
 );
 
+-- ---------- 4. bonus: rule engine ----------
+-- One row per compiled rules file. rules_hash = sha256(prompt version + model + rules text), so the same
+-- rules are compiled by the LLM only once; the compiled JSON is what a person reviews and what is applied.
+CREATE TABLE IF NOT EXISTS rule_sets (
+  id               BIGSERIAL PRIMARY KEY,
+  rules_hash       TEXT NOT NULL UNIQUE,
+  rules_file       TEXT,
+  rules_text       TEXT NOT NULL,
+  compiled         JSONB NOT NULL,
+  issues           JSONB NOT NULL DEFAULT '[]',
+  stats            JSONB,
+  model            TEXT,
+  created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
+  last_applied_at  TIMESTAMPTZ
+);
+
+-- Every record in the standard format (standard_records.csv), keyed on the source record.
+-- Every run re-checks all records (it is fast); a row is only rewritten when its result changed
+-- (row_hash) or new rules produced it (rule_set_id), so nothing is ever duplicated.
+CREATE TABLE IF NOT EXISTS standard_records (
+  source        TEXT NOT NULL CHECK (source IN ('sap', 'tally', 'bank')),
+  source_id     TEXT NOT NULL,
+  txn_date      DATE,
+  party_id      TEXT,
+  direction     TEXT CHECK (direction IN ('in', 'out')),
+  amount        NUMERIC(14,2) NOT NULL,
+  category      TEXT,
+  reference     TEXT,
+  flags         TEXT,
+  rule_set_id   BIGINT NOT NULL REFERENCES rule_sets(id),
+  row_hash      TEXT NOT NULL,
+  rule_trace    JSONB NOT NULL DEFAULT '{}',
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (source, source_id)
+);
+CREATE INDEX IF NOT EXISTS ix_std_category ON standard_records (category);
+CREATE INDEX IF NOT EXISTS ix_std_rule_set ON standard_records (rule_set_id);
+
 -- The run the API serves.
 CREATE OR REPLACE VIEW latest_run AS
   SELECT * FROM recon_runs WHERE status = 'succeeded' ORDER BY id DESC LIMIT 1;

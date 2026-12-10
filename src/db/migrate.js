@@ -4,7 +4,7 @@ import { ROOT } from '../config.js';
 
 const DROP = `
 DROP VIEW IF EXISTS latest_run;
-DROP TABLE IF EXISTS mis_monthly, invoice_status, exceptions, match_links, recon_runs,
+DROP TABLE IF EXISTS standard_records, rule_sets, mis_monthly, invoice_status, exceptions, match_links, recon_runs,
   bank_lines, vouchers, invoices, party_aliases, parties,
   raw_bank_lines, raw_tally_vouchers, raw_sap_invoices, opening_balances, import_batches CASCADE;`;
 

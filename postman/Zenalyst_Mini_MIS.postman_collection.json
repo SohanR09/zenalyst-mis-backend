@@ -1281,6 +1281,306 @@
           ]
         }
       ]
+    },
+    {
+      "name": "8. Rule engine (bonus)",
+      "description": "Plain-English rules -> compiled rule set -> standard_records.csv. Run the first request first.",
+      "item": [
+        {
+          "name": "Run with compiled sample rules",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-api-key",
+                "value": "{{runApiKey}}"
+              }
+            ],
+            "description": "Re-imports, reconciles and applies the compiled sample rules (no LLM call). Use {\"rules\": \"rules/rules_sample.md\"} to compile with the LLM (needs GEMINI_API_KEY on the server).",
+            "url": {
+              "raw": "{{baseUrl}}/runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "runs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"compiled_rules\": \"rules/rules_sample.compiled.json\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 2xx\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "const s = pm.response.json();",
+                  "pm.test(\"rule engine ran\", () => { pm.expect(s.rule_engine).to.be.an(\"object\"); pm.expect(s.rule_engine.error).to.be.undefined; pm.expect(s.rule_engine.records).to.be.above(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rule set in use",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/rules",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rules"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 2xx\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "const r = pm.response.json();",
+                  "pm.test(\"has the compiled rules and issues\", () => { pm.expect(r.compiled.category.rules).to.be.an(\"array\").that.is.not.empty; pm.expect(r.issues).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Brief's worked example (T26070300014)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/standard-records?source=bank&search=T26070300014",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "standard-records"
+              ],
+              "query": [
+                {
+                  "key": "source",
+                  "value": "bank"
+                },
+                {
+                  "key": "search",
+                  "value": "T26070300014"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 2xx\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "const x = pm.response.json().items[0];",
+                  "pm.test(\"matches the brief exactly\", () => { pm.expect([x.party_id, x.direction, x.amount, x.category, x.reference]).to.eql([\"V20129\", \"out\", 810245.75, \"Materials\", \"GPS/636/26-27\"]); });",
+                  "pm.test(\"says which rule produced each value\", () => { pm.expect(x.rule_trace.category).to.eql(\"C2\"); pm.expect(x.rule_trace.reference).to.eql(\"R3\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Standard records with a flag",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/standard-records?flag=high_value&limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "standard-records"
+              ],
+              "query": [
+                {
+                  "key": "flag",
+                  "value": "high_value"
+                },
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 2xx\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test(\"every row has the flag\", () => pm.response.json().items.forEach(i => pm.expect(i.flags.split(\";\")).to.include(\"high_value\")));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Standard records summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/standard-records/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "standard-records",
+                "summary"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 2xx\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test(\"counts by category, source and flag\", () => { const s = pm.response.json(); pm.expect(s.by_source).to.have.all.keys(\"sap\", \"tally\", \"bank\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Export standard_records.csv",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/export/standard_records.csv",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "export",
+                "standard_records.csv"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 2xx\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test(\"header is the brief's fixed columns\", () => pm.expect(pm.response.text().split(\"\\n\")[0].trim()).to.eql(\"source,source_id,txn_date,party_id,direction,amount,category,reference,flags\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Export rules_review.md",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/export/rules_review.md",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "export",
+                "rules_review.md"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status is 2xx\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.test(\"is the review document\", () => pm.expect(pm.response.text()).to.include(\"Compiled rules: review before applying\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rules file outside the project (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-api-key",
+                "value": "{{runApiKey}}"
+              }
+            ],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "runs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"rules\": \"../../etc/passwd\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"400 with a reason\", () => { pm.expect(pm.response.code).to.eql(400); pm.expect(pm.response.json().error).to.include(\"inside the project\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

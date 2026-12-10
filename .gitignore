@@ -8,3 +8,4 @@ data/answer_key_july/
 # Built dashboard files are copied here on the server, not committed
 dashboard/*
 !dashboard/.gitkeep
+.rules-cache/

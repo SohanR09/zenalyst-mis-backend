@@ -11,7 +11,7 @@ try {
     ok: true,
     summary: {
       run_id: out.runId, months: out.result.months, links: out.result.matchRows.length,
-      exceptions: out.result.exceptionRows.length, ingest: out.ingestReport, took_ms: out.ms, log,
+      exceptions: out.result.exceptionRows.length, ingest: out.ingestReport, rule_engine: out.ruleEngine ? { ...out.ruleEngine, stats: undefined } : null, took_ms: out.ms, log,
     },
   });
 } catch (err) {

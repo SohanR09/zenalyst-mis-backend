@@ -1,43 +1,30 @@
 # Design note
 
-## Database structure
+## Database structure (PostgreSQL, `src/db/schema.sql`)
 
-Three layers, all in PostgreSQL (`src/db/schema.sql`):
-
-1. **Raw** (`raw_sap_invoices`, `raw_tally_vouchers`, `raw_bank_lines`): every CSV row exactly as received, all text, keyed by the source's own ID (Document No / Voucher No / Txn ID), with a row hash and the `import_batches` row that last changed it. Reloading a file upserts on the ID and only rewrites rows whose hash changed, so re-running the import never duplicates and shows what changed.
-2. **Clean**: `parties` (the SAP customer/vendor master, learned TDS rate, bill prefixes), `party_aliases` (how Tally spells each party, plus non-trade ledgers such as salary or GST), `invoices`, `vouchers`, `bank_lines`. These hold proper `DATE` and `NUMERIC(14,2)` values, a direction (`in`/`out`) instead of debit/credit columns, CHECK constraints and foreign keys to the raw rows and parties. `is_active` marks records that a later full file no longer contains (kept for audit).
-3. **Results**, per `recon_runs` row: `match_links` (one row per link, with `match_id`, type, confidence, reason, the engine **rule** that made it and the cash applied), `exceptions` (`UNIQUE (run_id, source, record_id)` enforces one exception per record), `invoice_status` (cash applied, expected cash after TDS, `settled_on` date) and `mis_monthly`. Writes happen in one transaction, and the API reads the `latest_run` view, so it always shows one complete run. The last N runs are kept, so two runs can be compared.
-
-`opening_balances` (one row per `as_of` date, with a row hash) holds the Tally and bank opening balances from `opening_balances.json`. It is the only table the bank reconciliation adds: the statement itself is worked out from `vouchers`, `bank_lines` and the run's `match_links` when it is asked for (four reads, no per-row queries), so it always matches the latest run.
-
-Links join three tables, so `match_links` stores `(source, id)` pairs and relies on CHECKs (`sap→tally` or `tally→bank` only) instead of foreign keys. The engine reads the clean tables, keeps all state in memory for one run, and writes the results back. That keeps the matching logic testable without a database, and it is what makes the output files and the API agree.
+1. **Raw**: `raw_sap_invoices`, `raw_tally_vouchers`, `raw_bank_lines` hold every CSV row as received, as text, keyed by the source ID, with a row hash and the `import_batches` row that last changed it. Re-importing upserts on the ID and rewrites only changed rows, so it never creates duplicates.
+2. **Clean**: `parties`, `party_aliases` (how Tally spells each party), `invoices`, `vouchers`, `bank_lines`, `opening_balances`. Proper `DATE` / `NUMERIC` types, `in`/`out` direction, CHECK constraints, foreign keys, and `is_active` for records a later file no longer contains.
+3. **Results**, per `recon_runs` row: `match_links` (one row per link, with the rule that made it), `exceptions` (`UNIQUE (run_id, source, record_id)`: one per record), `invoice_status`, `mis_monthly`. Each run is written in one transaction, and the API reads the `latest_run` view. Links join three tables, so they store `(source, id)` pairs checked by CHECK constraints instead of foreign keys.
+4. **Bonus**: `rule_sets` stores each compiled rules file once (unique hash), so the LLM is asked once per file. `standard_records` has one row per source record, with its rule set, `row_hash` and `rule_trace`; it is rewritten only when its result changes. The bank reconciliation is computed from existing tables when requested.
 
 ## Indexes and why
 
 | Index | Serves |
 | --- | --- |
-| `invoices (party_code, document_type, posting_date)` | "Open invoices of this party, posted before the voucher date": the core SAP↔Tally lookup |
-| `invoices (posting_date)`, `vouchers (voucher_date)`, `bank_lines (txn_date, source_seq)` | Month filters for MIS, the dashboard and month-end balances (bank order matters for closing balance) |
-| `vouchers (direction, amount)`, `bank_lines (direction, amount)` | Exact-amount candidate search, the first Tally↔bank pass |
-| `vouchers (party_code, voucher_date)` | Per-party history, part payments, duplicate checks |
+| `invoices (party_code, document_type, posting_date)` | Open invoices of a party before a voucher date (SAP↔Tally) |
+| `vouchers (direction, amount)`, `bank_lines (direction, amount)` | Exact-amount candidates (first Tally↔bank pass) |
+| `vouchers (party_code, voucher_date)` | Part payments, duplicate checks |
+| `invoices (posting_date)`, `vouchers (voucher_date)`, `bank_lines (txn_date, source_seq)` | Month filters, month-end balances |
 | `invoices (upper(reference))` | Reference lookups from narrations |
-| `match_links (run_id, left_source, left_id)` / `(run_id, right_source, right_id)` / `(run_id, match_id)` | Tracing a record in either direction, and match groups |
-| `exceptions (run_id, record_date)` | Exception list by month |
+| `match_links (run_id, left_…)`, `(run_id, right_…)`, `(run_id, match_id)`; `exceptions (run_id, record_date)` | Tracing either way, match groups, exceptions by month |
 
-## Performance safeguards already in place
+Runs execute on a worker thread, so the API never blocks. The engine uses date-bucketed lookups and a bounded subset search (8× data: 0.75 s), and the API makes no per-row queries.
 
-* **No blocking in the API.** `POST /api/runs` runs the pipeline on a worker thread (`src/workers/`), so CSV parsing and matching never freeze the event loop. Measured on 8× the data: a 3.1s run while 56 other API calls were answered, the slowest in 38ms.
-* **No quadratic scans in the engine.** Candidate bank lines and vouchers are looked up through a by-date index (only the days inside the window), TB1's tie check uses maps, and name scores are memoised.
-* **Bounded combination search.** "One voucher pays several invoices" is a subset-sum problem. It uses branch-and-bound pruning, only the 80 most recent open invoices of the party, and a step budget per voucher. 8× data: engine time went from 6.3s to 0.75s; on the real data it takes 75ms.
-* **No N+1 queries.** Ingest and results use 500-row multi-inserts and set-based updates. The trace endpoint runs a fixed set of queries (one per hop and one per source), whatever the number of links. `/invoices` computes cash once per row with a LATERAL join. The dashboard runs its queries in parallel.
+## Serving 50 clients × 10 lakh transactions a month
 
-## Serving 50 clients with 10 lakh transactions a month each
-
-That is about 5 crore rows a month in total and 20 lakh+ per client per month. What would change:
-
-* **Tenancy.** Add `client_id` to every table and lead every primary key and index with it (`(client_id, voucher_no)`). Partition the large tables (`raw_*`, `vouchers`, `bank_lines`, `match_links`) by `client_id` (hash or list) and sub-partition by month, so month-end work for one client touches only its own partitions, and old months can be detached and archived. Use row-level security on `client_id`, with a pool per tenant tier. The very largest clients could get their own database.
-* **Ingest.** Replace multi-row `INSERT` with `COPY` into an unlogged staging table, then one set-based `INSERT … ON CONFLICT` per batch. Each file is hashed so the same file is never loaded twice. Run imports from a queue (one worker per client) rather than in the API process.
-* **Matching.** The engine already works month by month. To scale it: (a) reconcile incrementally, so only new records and still-open items are matched against prior months' open items, instead of reloading everything; (b) push the exact passes (same amount, direction, date window; reference join) into SQL with the indexes above, and keep only the fuzzy residue (typically under 5%) in application code; (c) block candidates by `(client, party, direction)` so combination searches stay small; (d) run clients in parallel workers. Results move from "one run = full copy" to versioned links (`valid_from_run` / `valid_to_run`), so a re-run writes only what changed.
-* **Reads.** Precompute `mis_monthly` and exception counts per client and month (as now), and add materialised per-party aging. The dashboard reads only these small tables. Raw-row detail is fetched on demand by primary key.
-* **Rules per client.** TDS rates, date windows, ledger classifications and tolerances move from constants into a `client_rules` table (versioned, so every link records the rule version that produced it). This is also where the bonus rule engine's compiled rules would live.
-* **Operations.** Neon branching for safe re-runs and back-tests on a copy; `pg_stat_statements` to catch slow queries; one archive job per month for partitions older than the retention period.
+* **Tenancy:** add `client_id` as the first column of every key and index. Partition the large tables by client, then by month, so month-end work touches one client's partitions and old months can be archived. Use row-level security on `client_id`.
+* **Ingest:** `COPY` into staging tables, then one set-based upsert. Run imports from a queue with one worker per client, outside the API.
+* **Matching:** reconcile incrementally (new records against open items only). Push the exact passes into SQL, and keep only the fuzzy remainder (under 5%) in code. Run clients in parallel. Store links with run validity ranges, so a re-run writes only what changed.
+* **Reads:** the dashboard reads precomputed per-client monthly tables (MIS, exception counts, ageing); details are fetched by key.
+* **Rules per client:** TDS rates, date windows and tolerances move into a versioned `client_rules` table, next to the compiled `rule_sets`, so every link records the rule version behind it.
+* **Operations:** Neon branches for safe re-runs, `pg_stat_statements` for slow queries, and monthly partition archiving.

@@ -8,6 +8,8 @@ import { config, ROOT } from '../../config.js';
 import { runPipelineInWorker } from '../../workers/runInWorker.js';
 import { toCsv, MATCH_COLUMNS, EXCEPTION_COLUMNS } from '../../output/writers.js';
 import { brsCsvRows, BRS_CSV_COLUMNS } from '../../mis/brs.js';
+import { STANDARD_COLUMNS } from '../../rules/apply.js';
+import { renderReview } from '../../rules/compile.js';
 
 const r = Router();
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -56,6 +58,16 @@ r.post('/runs', runLimiter, requireRunKey, wrap(async (req, res) => {
   if (running) return res.status(409).json({ error: 'A run is already in progress' });
   const requested = req.body?.input_dir ? path.resolve(ROOT, req.body.input_dir) : config.dataDir;
   if (!requested.startsWith(ROOT)) throw new Q.BadRequest('input_dir must be a folder inside the project');
+  // Optional rule engine: {"rules": "rules/rules_sample.md"} or {"compiled_rules": "rules/x.compiled.json"}
+  const inProject = (p) => {
+    if (!p) return null;
+    const abs = path.resolve(ROOT, String(p));
+    if (!abs.startsWith(ROOT)) throw new Q.BadRequest('rules files must be inside the project');
+    return abs;
+  };
+  const rules = req.body?.rules || req.body?.compiled_rules
+    ? { rulesFile: inProject(req.body.rules), compiledFile: inProject(req.body.compiled_rules), compileOnly: false }
+    : null;
   running = true;
   try {
     // Heavy work runs on a worker thread: the API keeps serving other requests meanwhile.
@@ -65,6 +77,7 @@ r.post('/runs', runLimiter, requireRunKey, wrap(async (req, res) => {
       month: req.body?.month ?? null,
       mode: req.body?.mode === 'append' ? 'append' : 'replace',
       allowNoDb: false,
+      rules,
     });
     res.status(201).json(summary);
   } catch (err) {
@@ -126,6 +139,21 @@ r.get('/export/bank_reconciliation.csv', wrap(async (req, res) => {
 r.get('/export/bank_reconciliation.json', wrap(async (req, res) => {
   const s = await Q.getBrs(await runOf(req), monthParam(req));
   res.attachment(`bank_reconciliation_${s.month}.json`).json(s);
+}));
+
+// ---- bonus: rule engine ----
+r.get('/rules', wrap(async (req, res) => res.json(await Q.getRuleSet(req.query.id ? Number(req.query.id) : null))));
+r.get('/rules/history', wrap(async (req, res) => res.json(await Q.listRuleSets())));
+r.get('/standard-records', wrap(async (req, res) => res.json(await Q.listStandardRecords({ ...req.query, month: monthParam(req) }))));
+r.get('/standard-records/summary', wrap(async (req, res) => res.json(await Q.standardRecordSummary())));
+r.get('/export/standard_records.csv', wrap(async (req, res) => {
+  res.type('text/csv').attachment('standard_records.csv').send(toCsv(await Q.allStandardRecords(), STANDARD_COLUMNS));
+}));
+r.get('/export/rules_compiled.json', wrap(async (req, res) => res.attachment('rules_compiled.json').json((await Q.getRuleSet()).compiled)));
+r.get('/export/rules_review.md', wrap(async (req, res) => {
+  const rs = await Q.getRuleSet();
+  res.type('text/markdown').attachment('rules_review.md')
+    .send(renderReview(rs.compiled, { rulesFile: rs.rules_file, hash: rs.rules_hash, model: rs.model, source: 'database', issues: rs.issues }));
 }));
 
 export default r;

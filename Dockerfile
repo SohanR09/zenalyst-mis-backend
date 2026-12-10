@@ -25,7 +25,7 @@ COPY docker-entrypoint.sh ./docker-entrypoint.sh
 
 # data/ (the confidential CSVs) is mounted at run time, never baked into the image.
 RUN chmod +x docker-entrypoint.sh \
- && mkdir -p data output \
+ && mkdir -p data output rules .rules-cache \
  && chown -R node:node /app
 
 # Run as the unprivileged "node" user that ships with the image.
