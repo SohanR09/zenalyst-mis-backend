@@ -10,6 +10,7 @@ node_modules/
 data/*.csv
 data/*.json
 data/answer_key_july/
+data/backup_jul_sep/
 # Zenalyst bonus pack: rules_sample.md, expected_july_standard_records.csv,
 # and rules_sample.compiled.json (our compiled version of their rules)
 data/bonus/
