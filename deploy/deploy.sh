@@ -62,20 +62,17 @@ if [ ! -f .env ]; then
   cp .env.example .env
   env_set RUN_API_KEY "$(openssl rand -hex 24)"
   env_set AUTO_SEED true
+  # Database password for the Postgres container (used when its volume is first created).
+  PGPASS=$(openssl rand -hex 16)
+  env_set POSTGRES_PASSWORD "$PGPASS"
+  env_set DATABASE_URL "postgresql://postgres:$PGPASS@localhost:5432/zenalyst"
   CREATED=true
 else
   CREATED=false
 fi
 
-DB_URL=$(env_get DATABASE_URL)
-if [ -z "$DB_URL" ] || [[ "$DB_URL" == *"USER:PASSWORD"* ]]; then
-  if [ -t 0 ]; then
-    read -r -p "Neon DATABASE_URL (postgresql://...?sslmode=require): " DB_URL
-    env_set DATABASE_URL "$DB_URL"
-  else
-    echo "Set DATABASE_URL in .env, then run this again."; exit 1
-  fi
-fi
+# The database is the "db" container (docker-compose.yml); the api container connects to it as db:5432.
+# DATABASE_URL in .env is only used by scripts run on the host against 127.0.0.1:5432.
 EMAIL=$(env_get ACME_EMAIL)
 if [ -z "$EMAIL" ] || [ "$EMAIL" = "you@example.com" ]; then
   if [ -t 0 ]; then

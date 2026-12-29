@@ -3,7 +3,7 @@
 ```
 git push (laptop) ──► git pull (EC2) ──► docker compose build ──► containers:
    caddy  :80  ──► redirect to HTTPS
-   caddy  :443 ──► /api/*  ──► api (internal :4000, no host port) ──TLS──► Neon
+   caddy  :443 ──► /api/*  ──► api (internal :4000, no host port) ──► db (PostgreSQL, volume zenalyst-mis-pgdata)
                    /       ──► ./dashboard (React build)
 ```
 
@@ -39,11 +39,11 @@ ssh -i key.pem ubuntu@<ELASTIC-IP>
 cd ~/zenalyst-mis-backend
 bash deploy/deploy.sh --dashboard ../zenalyst-mis-frontend     # or just bash deploy/deploy.sh for the API only
 ```
-The first run asks for your **Neon DATABASE_URL** and an **email** for certificate notices. It also:
-- creates `.env` with a random `RUN_API_KEY` and `AUTO_SEED=true`,
+The first run asks for an **email** for certificate notices. It also:
+- creates `.env` with a random `RUN_API_KEY`, a random `POSTGRES_PASSWORD` and `AUTO_SEED=true`,
 - reads the Elastic IP and sets `API_DOMAIN=<ip-with-dashes>.sslip.io` and `CORS_ORIGIN`,
 - checks that ports 80/443 are free and that the domain points at this server,
-- builds the image, starts the API and Caddy, seeds the database on first start,
+- builds the image, starts PostgreSQL (Docker volume), the API and Caddy, seeds the database on first start,
 - waits for the API to be healthy and for HTTPS to answer, then prints the URLs.
 
 ```
@@ -79,7 +79,7 @@ Add a DNS A record `mis.yourdomain.com → <ELASTIC-IP>`, set `API_DOMAIN=mis.yo
 | The scored command | `docker compose exec api node bin/run.js --input data --output output` |
 | Show the API key | `grep RUN_API_KEY .env` |
 | Restart | `docker compose restart` |
-| Stop | `docker compose down` (never add `-v`: that deletes the certificates) |
+| Stop | `docker compose down` (never add `-v`: that deletes the database volume and the certificates) |
 
 ## Troubleshooting
 | Symptom | Fix |
@@ -87,7 +87,7 @@ Add a DNS A record `mis.yourdomain.com → <ELASTIC-IP>`, set `API_DOMAIN=mis.yo
 | "Another program holds port 80 or 443" | `sudo systemctl disable --now nginx apache2`, then deploy again |
 | "HTTPS is not answering yet" | `docker compose logs caddy`. Check that port 80 is open in the security group and that the domain resolves to the Elastic IP (`dig +short <domain>`). |
 | "resolves to X but this server is Y" | sslip.io: `bash deploy/deploy.sh --refresh-domain`. Own domain: fix the A record. |
-| `api` is unhealthy | `docker compose logs api`; usually a wrong `DATABASE_URL`. |
+| `api` is unhealthy | `docker compose logs db api`; the API waits for the `db` container to be healthy. |
 | Dashboard data calls fail | `CORS_ORIGIN` must be `https://<API_DOMAIN>`; deploy fixes it automatically. |
 | 401 on **Run now** / Postman POST | Use the key from `grep RUN_API_KEY .env`. |
 | `too many certificates` | Let's Encrypt limit: wait, and don't delete the `caddy_data` volume. |

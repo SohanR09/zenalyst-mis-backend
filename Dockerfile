@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Zenalyst Mini MIS backend: Express API + reconciliation engine.
-# The database is external (Neon), so this image holds only the Node app.
+# The database is the PostgreSQL container (docker-compose.yml, "db" service), so this image holds only the Node app.
 
 # ---- 1. install production dependencies (cached unless package*.json changes) ----
 FROM node:20-alpine AS deps

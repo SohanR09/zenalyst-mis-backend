@@ -19,7 +19,7 @@
 		-Server
 	}
 
-	# Starting a run: import + reconcile takes ~10-20 s against Neon, and compiling a new rules file with
+	# Starting a run: import + reconcile takes a few seconds, and compiling a new rules file with
 	# the LLM can take ~2 minutes more, so this one route gets a longer timeout.
 	handle /api/runs {
 		reverse_proxy api:4000 {

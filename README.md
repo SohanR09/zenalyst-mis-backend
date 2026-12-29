@@ -2,7 +2,7 @@
 
 Loads SAP invoices, Tally vouchers and the bank statement into PostgreSQL, links each invoice to its voucher and bank line, flags what doesn't match, and calculates the monthly MIS figures. A REST API serves the same numbers for the dashboard.
 
-**Stack:** Node.js 18+ (ES modules), Express, PostgreSQL (Neon), `pg`, `csv-parse`. No build step.
+**Stack:** Node.js 18+ (ES modules), Express, PostgreSQL 16 (Docker, named volume), `pg`, `csv-parse`. No build step.
 
 **Accuracy on the July answer key:** links F1 100% (591/591, 0 wrong), exceptions F1 100% (5/5), MIS 9/9 figures exact. Run `npm test` or `npm run evaluate` to check this yourself.
 
@@ -12,8 +12,9 @@ Loads SAP invoices, Tally vouchers and the bank statement into PostgreSQL, links
 
 ```bash
 npm install
-cp .env.example .env          # then put your Neon connection string in DATABASE_URL
-npm run seed                  # create tables, load data/, reconcile, store results
+cp .env.example .env          # DATABASE_URL already points at the Docker Postgres
+npm run db:up                 # start PostgreSQL in Docker (data in the volume zenalyst-mis-pgdata)
+npm run seed                  # create tables, load data/, reconcile, apply rules, store results
 npm start                     # API on http://localhost:4000
 ```
 
@@ -21,8 +22,10 @@ Then import `postman/Zenalyst_Mini_MIS.postman_collection.json` into Postman and
 
 | Command | What it does |
 | --- | --- |
-| `npm run seed` | Creates the tables if needed, loads `data/` (raw and clean tables), reconciles, and saves links, exceptions and MIS. Safe to run again: nothing is duplicated. |
-| `npm run seed -- --reset` | Drops and recreates every table first. |
+| `npm run db:up` / `npm run db:down` | Starts / stops the PostgreSQL container (`docker compose up -d --wait db`). The data stays in the Docker volume `zenalyst-mis-pgdata`. |
+| `npm run db:psql` | Opens `psql` inside the database container. |
+| `npm run seed` | Creates the tables if needed, loads `data/` (raw and clean tables), reconciles, saves links, exceptions and MIS, and applies `rules/rules_sample.compiled.json` (`rule_sets`, `standard_records`; no LLM call). Prints the row count of every table. Safe to run again: nothing is duplicated. `--no-rules` skips the rule engine tables. |
+| `npm run seed -- --reset` / `npm run seed:reset` | Drops and recreates every table first. |
 | `npm run seed -- --input <folder>` | Seeds from another folder. |
 | `npm run db:migrate` / `npm run db:reset` | Creates the schema / drops and recreates it. |
 | `npm start` / `npm run dev` | Starts the API (dev mode restarts on file changes). |
@@ -255,7 +258,7 @@ src/recon/              engine.js (orchestration), names.js, parties.js, refs.js
                         tallyBank.js (TB passes), sapTally.js (ST passes), duplicates.js
 src/mis/compute.js      MIS figures and invoice settlement
 src/output/             month filtering and CSV/JSON writers
-src/db/                 schema.sql, pool (Neon SSL), ingestRepo, resultsRepo, queries
+src/db/                 schema.sql, pool (optional SSL), ingestRepo, resultsRepo, queries
 src/api/                Express app and routes
 postman/                Postman collection with tests
 test/                   node:test unit tests and the July regression test

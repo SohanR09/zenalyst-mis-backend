@@ -13,7 +13,7 @@ The app links each invoice to its voucher and each voucher to its bank line, fla
 | Part | Technology | Where it runs |
 | --- | --- | --- |
 | Backend: import, matching engine, MIS, API | Node.js 20, Express, PostgreSQL | Docker on AWS EC2, behind Caddy (HTTPS) |
-| Database | PostgreSQL (Neon) | Neon cloud |
+| Database | PostgreSQL 16 | Docker container `db`, data in the volume `zenalyst-mis-pgdata` |
 | Dashboard | React 18, Vite, Tailwind, Recharts | Vercel |
 | One command | `run --input <folder> --output <folder>` | Any machine with Node 18+ |
 
