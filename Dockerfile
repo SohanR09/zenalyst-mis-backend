@@ -3,18 +3,21 @@
 # The database is the PostgreSQL container (docker-compose.yml, "db" service), so this image holds only the Node app.
 
 # ---- 1. install production dependencies (cached unless package*.json changes) ----
-FROM node:20-alpine AS deps
+FROM node:24-alpine AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 
 # ---- 2. runtime image ----
-FROM node:20-alpine
+FROM node:24-alpine
 ENV NODE_ENV=production \
     PORT=4000 \
     DATA_DIR=data \
     OUTPUT_DIR=output
 WORKDIR /app
+
+# Latest npm (used for "npm run seed" etc. inside the container); also silences the update notice.
+RUN npm install -g npm@latest --no-audit --no-fund && npm cache clean --force
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json package-lock.json ./
